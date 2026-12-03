@@ -177,9 +177,18 @@ export default defineConfig({
     assetsInlineLimit: 0, // Keep woff2/png as separate cacheable files
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'lucide-react'],
-          katex: ['katex'],
+        manualChunks(id) {
+          if (id.includes('node_modules/katex')) return 'katex';
+          if (
+            id.includes('node_modules/react') ||
+            id.includes('node_modules/scheduler') ||
+            id.includes('node_modules/lucide-react')
+          ) {
+            return 'vendor';
+          }
+          if (id.includes('/src/data/') && id.includes('XbUnits')) return 'curriculum-xb';
+          if (id.includes('/src/data/')) return 'curriculum-base';
+          return undefined;
         },
       },
     },

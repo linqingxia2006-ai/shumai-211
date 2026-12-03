@@ -1,5 +1,5 @@
 export type SubjectId = 'math' | 'physics' | 'chemistry' | 'biology' | 'english';
-export type BookId = 'b1' | 'b2' | 'b3';
+export type BookId = 'b1' | 'b2' | 'b3' | 'xb1' | 'xb2' | 'xb3';
 export type QuestionType = 'single' | 'multi' | 'fill' | 'essay';
 export type DifficultyTier = 'basic' | 'mid' | 'hard';
 export type PhysicsSimId = 'chase' | 'slope' | 'vertical' | 'projectile' | 'circular' | 'efield';

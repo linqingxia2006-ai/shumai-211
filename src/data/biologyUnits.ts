@@ -900,12 +900,12 @@ export const BIOLOGY_UNITS: MicroUnit[] = [
     ],
   },
 
-  // ===================== 生物必修三 / 选必一衔接 (3微单元) =====================
+  // ===================== 生物选必一基础单元 (3微单元，保留旧 ID 兼容本地进度) =====================
   {
     id: 'bio-b3-01',
     subject: 'biology',
-    book: 'b3',
-    chapter: '衔接专题一 内环境稳态与神经调节',
+    book: 'xb1',
+    chapter: '选必一 第一~二章 内环境稳态与神经调节',
     title: '内环境成分判别、静息/动作电位与突触单向传递',
     minutes: 16,
     targetScoreTip: '稳态调节大题必拿分：记死「静息外正内负 $\\text{K}^+$ 外流、动作外负内正 $\\text{Na}^+$ 内流」及突触电-化-电转换！',
@@ -993,8 +993,8 @@ export const BIOLOGY_UNITS: MicroUnit[] = [
   {
     id: 'bio-b3-02',
     subject: 'biology',
-    book: 'b3',
-    chapter: '衔接专题二 体液调节与血糖体温水盐平衡',
+    book: 'xb1',
+    chapter: '选必一 第三章 体液调节与平衡',
     title: '激素分级/反馈调节、血糖调节与抗利尿激素',
     minutes: 15,
     targetScoreTip: '三大调节中枢全在**下丘脑**！切记抗利尿激素是「下丘脑合成、垂体释放」！',
@@ -1081,8 +1081,8 @@ export const BIOLOGY_UNITS: MicroUnit[] = [
   {
     id: 'bio-b3-03',
     subject: 'biology',
-    book: 'b3',
-    chapter: '衔接专题三 免疫调节与二次免疫',
+    book: 'xb1',
+    chapter: '选必一 第四章 免疫调节',
     title: '体液免疫、细胞免疫、二次免疫记忆细胞与免疫失调',
     minutes: 14,
     targetScoreTip: '唯一能分泌抗体且**不能识别抗原**的细胞 = 浆细胞！二次免疫「快、强、久」靠记忆细胞！',

@@ -990,12 +990,12 @@ export const CHEMISTRY_UNITS: MicroUnit[] = [
     ],
   },
 
-  // ===================== 化学必修三 / 选必一衔接 (3微单元) =====================
+  // ===================== 化学选必一基础单元 (3微单元，保留旧 ID 兼容本地进度) =====================
   {
     id: 'chem-b3-01',
     subject: 'chemistry',
-    book: 'b3',
-    chapter: '衔接专题一 化学反应热效应与盖斯定律',
+    book: 'xb1',
+    chapter: '选必一 第一章 化学反应的热效应',
     title: '热化学方程式规范书写与盖斯定律消元算 $\\Delta H$',
     minutes: 15,
     targetScoreTip: '湖北高考化学原理大题第一问白送 2~3 分！盖斯定律找「独有物质」对齐系数方向，10 秒搞定！',
@@ -1083,8 +1083,8 @@ export const CHEMISTRY_UNITS: MicroUnit[] = [
   {
     id: 'chem-b3-02',
     subject: 'chemistry',
-    book: 'b3',
-    chapter: '衔接专题二 化学平衡移动与平衡常数',
+    book: 'xb1',
+    chapter: '选必一 第二章 化学反应速率与化学平衡',
     title: '勒夏特列原理、平衡常数 $K$ 与三段式计算',
     minutes: 17,
     targetScoreTip: '原理大题必拿 8 分核心：列出「起始—变化—平衡」三段式，切记 $K$ 只随温度变！',
@@ -1172,8 +1172,8 @@ export const CHEMISTRY_UNITS: MicroUnit[] = [
   {
     id: 'chem-b3-03',
     subject: 'chemistry',
-    book: 'b3',
-    chapter: '衔接专题三 水溶液中的离子平衡基础',
+    book: 'xb1',
+    chapter: '选必一 第三章 水溶液中的离子反应与平衡',
     title: '弱电解质电离、水的离子积 $K_w$ 与盐类水解口诀',
     minutes: 15,
     targetScoreTip: '提前打通高二最难模块：盐类水解 8 字口诀「有弱才水解、谁强显谁性」一秒定酸碱！',

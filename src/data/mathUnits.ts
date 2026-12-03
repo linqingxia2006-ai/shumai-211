@@ -1473,12 +1473,12 @@ export const MATH_UNITS: MicroUnit[] = [
     ],
   },
 
-  // ===================== 必修三 / 选必一衔接 (4微单元) =====================
+  // ===================== 数学选必一 / 选必二基础单元 (4微单元，保留旧 ID 兼容本地进度) =====================
   {
     id: 'math-b3-01',
     subject: 'math',
-    book: 'b3',
-    chapter: '衔接专题一 空间向量与立体几何',
+    book: 'xb1',
+    chapter: '选必一 第一章 空间向量与立体几何',
     title: '空间直角坐标系、法向量求法与二面角计算',
     minutes: 18,
     targetScoreTip: '立体几何大题第二问 7 分杀器：只要建对系、算对法向量，空间角几乎不会失分！',
@@ -1567,8 +1567,8 @@ export const MATH_UNITS: MicroUnit[] = [
   {
     id: 'math-b3-02',
     subject: 'math',
-    book: 'b3',
-    chapter: '衔接专题二 直线与圆的方程',
+    book: 'xb1',
+    chapter: '选必一 第二章 直线和圆的方程',
     title: '直线斜率倾斜角、点线距离与圆切线弦长',
     minutes: 16,
     targetScoreTip: '圆的弦长与切线一律优先几何法（垂径定理 + 点到直线距离 $d$），比联立快 5 倍！',
@@ -1657,8 +1657,8 @@ export const MATH_UNITS: MicroUnit[] = [
   {
     id: 'math-b3-03',
     subject: 'math',
-    book: 'b3',
-    chapter: '衔接专题三 圆锥曲线基础',
+    book: 'xb1',
+    chapter: '选必一 第三章 圆锥曲线的方程',
     title: '椭圆、双曲线与抛物线的标准方程与离心率',
     minutes: 17,
     targetScoreTip: '圆锥曲线选填 80% 考定义与离心率：盯牢焦半径、渐近线斜率与焦点三角形！',
@@ -1746,8 +1746,8 @@ export const MATH_UNITS: MicroUnit[] = [
   {
     id: 'math-b3-04',
     subject: 'math',
-    book: 'b3',
-    chapter: '衔接专题四 数列核心通法',
+    book: 'xb2',
+    chapter: '选必二 第四章 数列',
     title: '等差等比数列通项求和与裂项错位相减',
     minutes: 18,
     targetScoreTip: '冲 211 必拿大题：掌握 $a_n$ 与 $S_n$ 转化 + 裂项相消，高二一开学直接降维打击！',

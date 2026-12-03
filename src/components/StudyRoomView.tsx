@@ -28,7 +28,7 @@ import {
   type ThemeMode,
   type UnitBucket,
 } from '../types';
-import { ALL_UNITS, BOOK_META, SUBJECT_LIST, SUBJECT_META } from '../data/curriculum';
+import { ALL_UNITS, BOOK_LIST, BOOK_META, SUBJECT_LIST, SUBJECT_META } from '../data/curriculum';
 import {
   classifyUnitBucket,
   computeFourBuckets,
@@ -109,11 +109,25 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
     [profile.unitProgress, todayStr, profile.dailyMinutes],
   );
 
+  const availableBooks: BookId[] = useMemo(
+    () => (subjectFilter === 'all' ? BOOK_LIST : SUBJECT_META[subjectFilter].books),
+    [subjectFilter],
+  );
+
+  const effectiveBookFilter: 'all' | BookId =
+    bookFilter === 'all' || availableBooks.includes(bookFilter) ? bookFilter : 'all';
+
+  useEffect(() => {
+    if (bookFilter !== 'all' && !availableBooks.includes(bookFilter)) {
+      setBookFilter('all');
+    }
+  }, [availableBooks, bookFilter]);
+
   const filteredUnits = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ALL_UNITS.filter((u) => {
       if (subjectFilter !== 'all' && u.subject !== subjectFilter) return false;
-      if (bookFilter !== 'all' && u.book !== bookFilter) return false;
+      if (effectiveBookFilter !== 'all' && u.book !== effectiveBookFilter) return false;
       const b = classifyUnitBucket(profile.unitProgress[u.id], todayStr);
       if (bucketFilter !== 'all' && b !== bucketFilter) return false;
       if (q) {
@@ -122,7 +136,7 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
       }
       return true;
     });
-  }, [subjectFilter, bookFilter, bucketFilter, query, profile.unitProgress, todayStr]);
+  }, [subjectFilter, effectiveBookFilter, bucketFilter, query, profile.unitProgress, todayStr]);
 
   const activeUnit: MicroUnit | null = useMemo(
     () => (selectedUnitId ? ALL_UNITS.find((u) => u.id === selectedUnitId) || null : null),
@@ -238,7 +252,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
             <span className="subject-badge" style={{ backgroundColor: subj.softBg, color: subj.accentColor }}>
               {subj.name} · {subj.edition}
             </span>
-            <span className="book-badge">{BOOK_META[activeUnit.book].label}</span>
+            <span className={`book-badge ${BOOK_META[activeUnit.book].isXb ? 'book-badge-xb' : ''}`}>
+              {BOOK_META[activeUnit.book].fullLabel}
+            </span>
             <span className="muted-xs">{activeUnit.chapter}</span>
             <span className="time-pill">
               <Clock size={12} /> {activeUnit.minutes} 分钟微单元
@@ -656,9 +672,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
     <section className="page-section">
       <header className="page-header">
         <div>
-          <h1 className="page-title">五科微单元精学室</h1>
+          <h1 className="page-title">五科微单元精学室（必修一 ~ 选择性必修三）</h1>
           <p className="page-desc">
-            人教A版数学 / 人教版物化生英 · 必修一~三全覆盖（共 {ALL_UNITS.length} 个 10~18 分钟可量化微单元）
+            人教A版数学（5册）/ 人教版物英（6册）与化生（5册）真实新教材全覆盖 · 共 {ALL_UNITS.length} 个 10~18 分钟可量化微单元
           </p>
         </div>
         <div className="header-actions-inline">
@@ -765,15 +781,22 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
         </div>
 
         <div className="filter-right-group">
-          <div className="segmented-inline">
-            {(['all', 'b1', 'b2', 'b3'] as const).map((bk) => (
+          <div className="segmented-inline" role="group" aria-label="教材册次筛选">
+            <button
+              type="button"
+              className={`seg-btn ${effectiveBookFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setBookFilter('all')}
+            >
+              全部册次
+            </button>
+            {availableBooks.map((bk) => (
               <button
                 key={bk}
                 type="button"
-                className={`seg-btn ${bookFilter === bk ? 'active' : ''}`}
+                className={`seg-btn ${effectiveBookFilter === bk ? 'active' : ''}`}
                 onClick={() => setBookFilter(bk)}
               >
-                {bk === 'all' ? '全部册次' : BOOK_META[bk].label}
+                {BOOK_META[bk].label}
               </button>
             ))}
           </div>
@@ -815,7 +838,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
                   <span className="subject-badge" style={{ backgroundColor: s.softBg, color: s.accentColor }}>
                     {s.name}
                   </span>
-                  <span className="book-badge">{BOOK_META[unit.book].label}</span>
+                  <span className={`book-badge ${BOOK_META[unit.book].isXb ? 'book-badge-xb' : ''}`}>
+                    {BOOK_META[unit.book].label}
+                  </span>
                   {unit.simId && <span className="tag-sim">含60fps仿真</span>}
                 </div>
                 <span className={`status-pill status-${bucket}`}>

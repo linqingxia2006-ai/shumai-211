@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import katex from 'katex';
-import { ALL_UNITS, SUBJECT_LIST, UNITS_BY_ID } from '../data/curriculum';
+import { ALL_UNITS, BOOK_LIST, SUBJECT_LIST, SUBJECT_META, UNITS_BY_ID } from '../data/curriculum';
 import { MATH_60_POINTS } from '../data/math60Points';
 import { PHYSICS_SIM_META } from '../components/PhysicsSimCanvas';
 import {
@@ -20,7 +20,7 @@ import {
   rolloverProfileForDate,
   type AlbumShareBundle,
 } from '../utils/storage';
-import type { BookId, ExamRecord, MistakeItem, PhysicsSimId } from '../types';
+import type { ExamRecord, MistakeItem, PhysicsSimId } from '../types';
 
 function extractMathExpressions(text: string): Array<{ expr: string; display: boolean }> {
   const out: Array<{ expr: string; display: boolean }> = [];
@@ -86,7 +86,7 @@ describe('全站 KaTeX 零报错与数据纯净度校验', () => {
 
       const exprs = extractMathExpressions(item.text);
       const bareCmdRegex =
-        /(?<![\\a-zA-Z])(sqrt|frac|sin|cos|tan|alpha|beta|theta|Delta|Rightarrow|iff|subseteq|varnothing|infty)(?![a-zA-Z])/;
+        /(?<![\\a-zA-Z])(sqrt|frac|sin|cos|tan|alpha|beta|theta|lambda|omega|Delta|Phi|Sigma|Rightarrow|iff|subseteq|varnothing|infty|xrightarrow|leftrightarrow)(?![a-zA-Z])/;
       for (const { expr, display } of exprs) {
         renderedCount += 1;
         const strippedText = expr.replace(/\\text\{[^}]*\}/g, '');
@@ -109,20 +109,30 @@ describe('全站 KaTeX 零报错与数据纯净度校验', () => {
     }
 
     expect(errors).toEqual([]);
-    expect(renderedCount).toBeGreaterThan(400);
+    expect(renderedCount).toBeGreaterThan(800);
   });
 });
 
-describe('五科必修一~三课程完整性与 B 站真 BV 覆盖校验', () => {
-  it('总微单元数满足 60~90，五科 × 必修一~三全覆盖，每单元 10~18 分钟且含 >=2 例题', () => {
-    expect(ALL_UNITS.length).toBeGreaterThanOrEqual(60);
-    expect(ALL_UNITS.length).toBeLessThanOrEqual(90);
+describe('五科必修一~选择性必修三课程完整性与真实人教版册次校验', () => {
+  it('总微单元数为 135，严格匹配各科真实人教版册次（数化生无必修三，物英 6 册齐全），每单元 10~18 分钟且含 >=2 例题', () => {
+    expect(ALL_UNITS.length).toBe(135);
 
-    const books: BookId[] = ['b1', 'b2', 'b3'];
+    // Official 2019 PEP textbook list verification (no non-existent books)
+    expect(SUBJECT_META.math.books).toEqual(['b1', 'b2', 'xb1', 'xb2', 'xb3']);
+    expect(SUBJECT_META.physics.books).toEqual(['b1', 'b2', 'b3', 'xb1', 'xb2', 'xb3']);
+    expect(SUBJECT_META.chemistry.books).toEqual(['b1', 'b2', 'xb1', 'xb2', 'xb3']);
+    expect(SUBJECT_META.biology.books).toEqual(['b1', 'b2', 'xb1', 'xb2', 'xb3']);
+    expect(SUBJECT_META.english.books).toEqual(['b1', 'b2', 'b3', 'xb1', 'xb2', 'xb3']);
+
     for (const subj of SUBJECT_LIST) {
-      for (const bk of books) {
+      const validBooks = SUBJECT_META[subj].books;
+      for (const bk of BOOK_LIST) {
         const subset = ALL_UNITS.filter((u) => u.subject === subj && u.book === bk);
-        expect(subset.length, `缺少 ${subj} ${bk}`).toBeGreaterThanOrEqual(3);
+        if (validBooks.includes(bk)) {
+          expect(subset.length, `缺少 ${subj} ${bk}`).toBeGreaterThanOrEqual(4);
+        } else {
+          expect(subset.length, `${subj} 不应存在教材册次 ${bk}`).toBe(0);
+        }
       }
     }
 
@@ -216,11 +226,11 @@ describe('五科必修一~三课程完整性与 B 站真 BV 覆盖校验', () =>
       }
     }
 
-    expect(totalQuestions).toBeGreaterThanOrEqual(220);
-    expect(typeCounts.single).toBeGreaterThan(50);
-    expect(typeCounts.multi).toBeGreaterThan(5);
-    expect(typeCounts.fill).toBeGreaterThan(30);
-    expect(typeCounts.essay).toBeGreaterThanOrEqual(5);
+    expect(totalQuestions).toBeGreaterThanOrEqual(400);
+    expect(typeCounts.single).toBeGreaterThan(100);
+    expect(typeCounts.multi).toBeGreaterThan(20);
+    expect(typeCounts.fill).toBeGreaterThan(60);
+    expect(typeCounts.essay).toBeGreaterThanOrEqual(15);
   });
 });
 

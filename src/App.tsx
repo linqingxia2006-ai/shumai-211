@@ -410,7 +410,7 @@ export default function App() {
           <img src="./icons/favicon.svg" alt="数脉211" className="brand-logo" />
           <div>
             <div className="brand-name">数脉 V2.1</div>
-            <div className="brand-sub">高一五科冲 211</div>
+            <div className="brand-sub">五科冲211 · 必修~选必三</div>
           </div>
         </div>
 

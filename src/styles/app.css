@@ -705,6 +705,7 @@ a {
   color: var(--ink-secondary);
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .seg-btn.active {
@@ -781,6 +782,11 @@ a {
   border-radius: 6px;
   background: var(--bg-subtle);
   color: var(--ink-secondary);
+}
+
+.book-badge-xb {
+  background: var(--warm-soft);
+  color: var(--warm);
 }
 
 .tag-sim {
