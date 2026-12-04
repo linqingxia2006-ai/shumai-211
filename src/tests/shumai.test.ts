@@ -1,8 +1,34 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import katex from 'katex';
 import { ALL_UNITS, BOOK_LIST, SUBJECT_LIST, SUBJECT_META, UNITS_BY_ID } from '../data/curriculum';
 import { MATH_60_POINTS } from '../data/math60Points';
 import { PHYSICS_SIM_META } from '../components/PhysicsSimCanvas';
+import {
+  ELITE_PROVINCES,
+  ELITE_QUESTIONS,
+  ELITE_QUESTIONS_BY_ID,
+  ELITE_SCHOOLS,
+} from '../data/provincialEliteQuestions';
+import { POLYSEMY_LIST, VOCAB_LIST, VOCAB_TOTAL_COVERAGE } from '../data/vocab';
+import {
+  ADVANCED_PATTERNS,
+  EMOTION_PACKS,
+  GRAMMAR_LESSONS,
+  WRITING_GENRE_TEMPLATES,
+  WRITING_UPGRADES,
+} from '../data/englishBoostData';
+import {
+  CHEM_COMPOUNDS,
+  CHEM_FLOW_CASES,
+  CHEM_FLOW_STAGES,
+} from '../data/chemistryBoostData';
+import {
+  BIO_MEMO_ITEMS,
+  BIO_PATTERN_GUIDES,
+  MATH_PHY_RESCUE_ITEMS,
+} from '../data/bioMathPhyBoostData';
 import {
   advanceMistakeReview,
   classifyUnitBucket,
@@ -20,6 +46,7 @@ import {
   rolloverProfileForDate,
   type AlbumShareBundle,
 } from '../utils/storage';
+import { parseLocalDate } from '../utils/date';
 import type { ExamRecord, MistakeItem, PhysicsSimId } from '../types';
 
 function extractMathExpressions(text: string): Array<{ expr: string; display: boolean }> {
@@ -34,7 +61,7 @@ function extractMathExpressions(text: string): Array<{ expr: string; display: bo
 }
 
 describe('全站 KaTeX 零报错与数据纯净度校验', () => {
-  it('所有微单元、例题、习题、数学60考点与物理仿真公式均可被 KaTeX 零报错渲染且无转义损坏', () => {
+  it('所有微单元、跨省名校题、工艺流程、化合物图谱、生物必背、数学60考点与物理仿真公式均可被 KaTeX 零报错渲染且无转义损坏', () => {
     const allStrings: Array<{ loc: string; text: string }> = [];
 
     for (const u of ALL_UNITS) {
@@ -59,6 +86,72 @@ describe('全站 KaTeX 零报错与数据纯净度校验', () => {
       });
     }
 
+    for (const eq of ELITE_QUESTIONS) {
+      allStrings.push({ loc: `elite.${eq.id}.prompt`, text: eq.prompt });
+      allStrings.push({ loc: `elite.${eq.id}.answer`, text: eq.answer });
+      allStrings.push({ loc: `elite.${eq.id}.exp`, text: eq.explanation });
+      if (eq.pitfall) allStrings.push({ loc: `elite.${eq.id}.pitfall`, text: eq.pitfall });
+      eq.options?.forEach((o) => allStrings.push({ loc: `elite.${eq.id}.opt.${o.key}`, text: o.text }));
+      eq.rubric?.forEach((r, i) => allStrings.push({ loc: `elite.${eq.id}.rubric[${i}]`, text: r.label }));
+    }
+
+    for (const st of CHEM_FLOW_STAGES) {
+      allStrings.push({ loc: `chemStage.${st.stage}.title`, text: st.title });
+      allStrings.push({ loc: `chemStage.${st.stage}.goal`, text: st.goal });
+      st.commonOps.forEach((op, i) => {
+        allStrings.push({ loc: `chemStage.${st.stage}.op[${i}]`, text: op.op });
+        allStrings.push({ loc: `chemStage.${st.stage}.purpose[${i}]`, text: op.purpose });
+        allStrings.push({ loc: `chemStage.${st.stage}.phrase[${i}]`, text: op.scorePhrase });
+      });
+      st.pitfalls.forEach((p, i) => allStrings.push({ loc: `chemStage.${st.stage}.pitfall[${i}]`, text: p }));
+    }
+
+    for (const fc of CHEM_FLOW_CASES) {
+      allStrings.push({ loc: `chemFlow.${fc.id}.title`, text: fc.title });
+      allStrings.push({ loc: `chemFlow.${fc.id}.raw`, text: fc.rawMaterial });
+      allStrings.push({ loc: `chemFlow.${fc.id}.prod`, text: fc.targetProduct });
+      fc.flowSteps.forEach((s, i) => allStrings.push({ loc: `chemFlow.${fc.id}.step[${i}]`, text: s }));
+      fc.keyEquations.forEach((e, i) => allStrings.push({ loc: `chemFlow.${fc.id}.eq[${i}]`, text: e }));
+      fc.highFreqQA.forEach((qa, i) => {
+        allStrings.push({ loc: `chemFlow.${fc.id}.q[${i}]`, text: qa.q });
+        allStrings.push({ loc: `chemFlow.${fc.id}.a[${i}]`, text: qa.a });
+      });
+    }
+
+    for (const comp of CHEM_COMPOUNDS) {
+      allStrings.push({ loc: `chemComp.${comp.id}.formula`, text: comp.formula });
+      allStrings.push({ loc: `chemComp.${comp.id}.app`, text: comp.appearance });
+      allStrings.push({ loc: `chemComp.${comp.id}.sol`, text: comp.solubility });
+      comp.keyReactions.forEach((r, i) => allStrings.push({ loc: `chemComp.${comp.id}.rxn[${i}]`, text: r }));
+      allStrings.push({ loc: `chemComp.${comp.id}.ident`, text: comp.identification });
+      allStrings.push({ loc: `chemComp.${comp.id}.trap`, text: comp.examTrap });
+    }
+
+    for (const b of BIO_MEMO_ITEMS) {
+      allStrings.push({ loc: `bioMemo.${b.id}`, text: b.statement });
+    }
+    for (const g of BIO_PATTERN_GUIDES) {
+      allStrings.push({ loc: `bioPat.${g.id}.title`, text: g.title });
+      allStrings.push({ loc: `bioPat.${g.id}.sig`, text: g.recognizeSignal });
+      g.threeStepMethod.forEach((s, i) => allStrings.push({ loc: `bioPat.${g.id}.step[${i}]`, text: s }));
+      g.standardPhrases.forEach((s, i) => allStrings.push({ loc: `bioPat.${g.id}.phrase[${i}]`, text: s }));
+      allStrings.push({ loc: `bioPat.${g.id}.trap`, text: g.classicTrap });
+    }
+    for (const mp of MATH_PHY_RESCUE_ITEMS) {
+      allStrings.push({ loc: `mathPhy.${mp.id}.title`, text: mp.title });
+      allStrings.push({ loc: `mathPhy.${mp.id}.rule`, text: mp.formulaOrRule });
+      allStrings.push({ loc: `mathPhy.${mp.id}.trick`, text: mp.examTrick });
+      allStrings.push({ loc: `mathPhy.${mp.id}.pitfall`, text: mp.pitfall });
+    }
+
+    for (const gr of GRAMMAR_LESSONS) {
+      allStrings.push({ loc: `grammar.${gr.id}.intro`, text: gr.plainIntro });
+      gr.formulaTable.forEach((row, i) => {
+        allStrings.push({ loc: `grammar.${gr.id}.rule[${i}]`, text: row.rule });
+        allStrings.push({ loc: `grammar.${gr.id}.ex[${i}]`, text: row.example });
+      });
+    }
+
     for (const pt of MATH_60_POINTS) {
       allStrings.push({ loc: `${pt.id}.title`, text: pt.title });
       allStrings.push({ loc: `${pt.id}.formula`, text: pt.formula });
@@ -73,11 +166,9 @@ describe('全站 KaTeX 零报错与数据纯净度校验', () => {
     const errors: string[] = [];
 
     for (const item of allStrings) {
-      // Detect accidental single-backslash JS escape chars like \f \t \b \r inside formulas
       if (/[\f\t\b\r\v]/.test(item.text)) {
         errors.push(`控制字符转义疑似漏写双反斜杠 @ ${item.loc}: ${JSON.stringify(item.text)}`);
       }
-      // Verify balanced dollar signs (outside $$ pairs)
       const strippedDisplay = item.text.replace(/\$\$[\s\S]+?\$\$/g, '');
       const dollarCount = (strippedDisplay.match(/\$/g) || []).length;
       if (dollarCount % 2 !== 0) {
@@ -109,7 +200,7 @@ describe('全站 KaTeX 零报错与数据纯净度校验', () => {
     }
 
     expect(errors).toEqual([]);
-    expect(renderedCount).toBeGreaterThan(800);
+    expect(renderedCount).toBeGreaterThan(2500);
   });
 });
 
@@ -117,7 +208,6 @@ describe('五科必修一~选择性必修三课程完整性与真实人教版册
   it('总微单元数为 135，严格匹配各科真实人教版册次（数化生无必修三，物英 6 册齐全），每单元 10~18 分钟且含 >=2 例题', () => {
     expect(ALL_UNITS.length).toBe(135);
 
-    // Official 2019 PEP textbook list verification (no non-existent books)
     expect(SUBJECT_META.math.books).toEqual(['b1', 'b2', 'xb1', 'xb2', 'xb3']);
     expect(SUBJECT_META.physics.books).toEqual(['b1', 'b2', 'b3', 'xb1', 'xb2', 'xb3']);
     expect(SUBJECT_META.chemistry.books).toEqual(['b1', 'b2', 'xb1', 'xb2', 'xb3']);
@@ -150,16 +240,11 @@ describe('五科必修一~选择性必修三课程完整性与真实人教版册
 
   it('包含用户指定的全部 23 个真实 B 站 BV 视频直链', () => {
     const requiredBvs = [
-      // 数学一数
       'BV1Av4JzLEz9', 'BV1nt411E74F', 'BV1we4y1H7Yd', 'BV1Et411j7zk', 'BV1uP4uzdE43',
       'BV1ugmwB3Ef5', 'BV1LmUdBBEXo', 'BV1rr4y1D7zU', 'BV1R2Y3zxEmg', 'BV1Yx4y137qH', 'BV16sxbezErF',
-      // 物理黄夫人
       'BV1gk1LzfEd6', 'BV1sF411C7oq', 'BV1KmhoziEH9',
-      // 化学一化儿
       'BV12d4ceBEMm', 'BV1gGeLzFEQn', 'BV1Qi4y1R7tW',
-      // 生物汉水丑生
       'BV1J424YAEAL', 'BV1XL411N7Zh', 'BV13G411i71a',
-      // 英语
       'BV1v1W9zREyN', 'BV1MSUNYREJi', 'BV1WgUpBREep',
     ];
     const present = new Set(ALL_UNITS.flatMap((u) => u.videos.map((v) => v.bv)));
@@ -188,7 +273,7 @@ describe('五科必修一~选择性必修三课程完整性与真实人教版册
     }
   });
 
-  it('全站题库校验：每道题 ID 唯一、选项无重复、单选/多选答案合法、解答题含采分点、BV 号格式合法', () => {
+  it('全站题库（微单元 + 全国省级示范名校题库共 630+ 题）ID 唯一、选项合法、答案无损坏', () => {
     const qIds = new Set<string>();
     let totalQuestions = 0;
     const typeCounts: Record<string, number> = { single: 0, multi: 0, fill: 0, essay: 0 };
@@ -214,9 +299,7 @@ describe('五科必修一~选择性必修三课程完整性与真实人教版册
             expect(keys).toContain(q.answer);
           } else {
             expect(q.answer.length).toBeGreaterThanOrEqual(2);
-            for (const ch of q.answer) {
-              expect(keys).toContain(ch);
-            }
+            for (const ch of q.answer) expect(keys).toContain(ch);
           }
         } else if (q.type === 'fill') {
           expect(q.answer.trim().length).toBeGreaterThan(0);
@@ -226,16 +309,119 @@ describe('五科必修一~选择性必修三课程完整性与真实人教版册
       }
     }
 
-    expect(totalQuestions).toBeGreaterThanOrEqual(400);
-    expect(typeCounts.single).toBeGreaterThan(100);
-    expect(typeCounts.multi).toBeGreaterThan(20);
-    expect(typeCounts.fill).toBeGreaterThan(60);
-    expect(typeCounts.essay).toBeGreaterThanOrEqual(15);
+    // Validate 210+ provincial elite questions
+    expect(ELITE_QUESTIONS.length).toBeGreaterThanOrEqual(200);
+    expect(ELITE_PROVINCES.length).toBeGreaterThanOrEqual(8);
+    expect(ELITE_SCHOOLS.length).toBeGreaterThanOrEqual(20);
+
+    for (const eq of ELITE_QUESTIONS) {
+      totalQuestions += 1;
+      typeCounts[eq.type] = (typeCounts[eq.type] || 0) + 1;
+      expect(qIds.has(eq.id), `名校题重复ID ${eq.id}`).toBe(false);
+      qIds.add(eq.id);
+      const unit = UNITS_BY_ID[eq.unitId];
+      expect(unit, `名校题 ${eq.id} 关联微单元 ${eq.unitId} 不存在`).toBeDefined();
+      expect(unit.subject, `名校题 ${eq.id} 学科不匹配`).toBe(eq.subject);
+      expect(eq.school.trim().length).toBeGreaterThan(2);
+
+      if (eq.type === 'single' || eq.type === 'multi') {
+        expect(eq.options?.length, `${eq.id} 选项数应为 4`).toBe(4);
+        const keys = eq.options!.map((o) => o.key);
+        const texts = new Set(eq.options!.map((o) => o.text.trim()));
+        expect(texts.size, `${eq.id} 存在重复选项文本`).toBe(4);
+        if (eq.type === 'single') expect(keys).toContain(eq.answer);
+        else {
+          expect(eq.answer.length).toBeGreaterThanOrEqual(2);
+          for (const ch of eq.answer) expect(keys).toContain(ch);
+        }
+      } else if (eq.type === 'fill') {
+        expect(eq.answer.trim().length).toBeGreaterThan(0);
+        expect(eq.answer.includes('$'), `${eq.id} 填空答案不应含原始 $`).toBe(false);
+      } else if (eq.type === 'essay') {
+        expect(eq.rubric && eq.rubric.length >= 2, `${eq.id} 解答题缺少采分点`).toBe(true);
+      }
+    }
+
+    expect(totalQuestions).toBeGreaterThanOrEqual(620);
+    expect(typeCounts.single).toBeGreaterThan(300);
+    expect(typeCounts.multi).toBeGreaterThan(50);
+    expect(typeCounts.fill).toBeGreaterThan(150);
+    expect(typeCounts.essay).toBeGreaterThanOrEqual(30);
   });
 });
 
-describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互通逻辑校验', () => {
-  it('严格分离四组状态并量化数量与分钟，支持跨午夜刷新', () => {
+describe('英语词库/零基础语法/写作升格 + 化学工艺/化合物 + 生物必背 + 全屏安装器校验', () => {
+  it('英语必会词库 >= 3500 主词且派生词族覆盖 >= 5000 词，零重复、全含中文考义，熟词生义 >= 100', () => {
+    expect(VOCAB_LIST.length).toBeGreaterThanOrEqual(3500);
+    expect(VOCAB_TOTAL_COVERAGE).toBeGreaterThanOrEqual(5000);
+    expect(POLYSEMY_LIST.length).toBeGreaterThanOrEqual(100);
+
+    const seen = new Set<string>();
+    for (const v of VOCAB_LIST) {
+      const k = v.word.toLowerCase();
+      expect(seen.has(k), `重复词汇 ${v.word}`).toBe(false);
+      seen.add(k);
+      expect(/^[a-zA-Z][a-zA-Z' -]*$/.test(v.word), `非法单词格式 ${v.word}`).toBe(true);
+      expect(/[\u4e00-\u9fff]/.test(v.meaning), `缺少中文释义 ${v.word}`).toBe(true);
+    }
+
+    const mustHave = [
+      'abandon', 'ability', 'academic', 'accelerate', 'contribute', 'environment',
+      'guarantee', 'hesitate', 'inevitable', 'opportunity', 'phenomenon',
+      'promote', 'significant', 'sustainable', 'volunteer',
+    ];
+    for (const w of mustHave) {
+      expect(seen.has(w), `核心高考词缺失: ${w}`).toBe(true);
+    }
+  });
+
+  it('英语零基础语法 10 关（30小测）、写作升格/高级句式、化学工艺流程/54化合物、生物100必背（无b3）均完整', () => {
+    expect(GRAMMAR_LESSONS).toHaveLength(10);
+    const quizCount = GRAMMAR_LESSONS.reduce((s, l) => s + l.miniQuiz.length, 0);
+    expect(quizCount).toBe(30);
+    expect(WRITING_UPGRADES.length).toBeGreaterThanOrEqual(40);
+    expect(ADVANCED_PATTERNS.length).toBeGreaterThanOrEqual(18);
+    expect(WRITING_GENRE_TEMPLATES.length).toBeGreaterThanOrEqual(6);
+    expect(EMOTION_PACKS.length).toBeGreaterThanOrEqual(6);
+
+    expect(CHEM_FLOW_STAGES).toHaveLength(5);
+    expect(CHEM_FLOW_CASES.length).toBeGreaterThanOrEqual(8);
+    expect(CHEM_COMPOUNDS.length).toBeGreaterThanOrEqual(50);
+
+    expect(BIO_MEMO_ITEMS).toHaveLength(100);
+    for (const b of BIO_MEMO_ITEMS) {
+      expect(b.book).not.toBe('b3');
+      expect(b.statement).toMatch(/\{\{[^}]+\}\}/);
+    }
+    expect(BIO_PATTERN_GUIDES).toHaveLength(8);
+    expect(MATH_PHY_RESCUE_ITEMS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('iPad 全屏 WebClip (.mobileconfig)、通用安装引导页 (install.html) 与离线二维码 (install-qr.svg) 完整有效', () => {
+    const profilePath = path.resolve(process.cwd(), 'public/install/shumai-211-ipad.mobileconfig');
+    const installHtmlPath = path.resolve(process.cwd(), 'public/install.html');
+    const qrSvgPath = path.resolve(process.cwd(), 'public/install/install-qr.svg');
+
+    const profileXml = fs.readFileSync(profilePath, 'utf-8');
+    expect(profileXml).toContain('com.apple.webClip.managed');
+    expect(profileXml).toContain('<key>FullScreen</key>');
+    expect(profileXml).toContain('<true/>');
+    expect(profileXml).toContain('https://linqingxia2006-ai.github.io/shumai-211/');
+    expect(profileXml).toContain('<key>Icon</key>');
+
+    const installHtml = fs.readFileSync(installHtmlPath, 'utf-8');
+    expect(installHtml).toContain('beforeinstallprompt');
+    expect(installHtml).toContain('shumai-211-ipad.mobileconfig');
+    expect(installHtml).toContain('install-qr.svg');
+
+    const qrSvg = fs.readFileSync(qrSvgPath, 'utf-8');
+    expect(qrSvg).toContain('<svg');
+    expect(qrSvg.length).toBeGreaterThan(500);
+  });
+});
+
+describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜、双人互通与审计回归校验', () => {
+  it('严格分离四组状态、支持跨午夜刷新、断签多日正确归零、倒退时钟不清空当日进度', () => {
     const p1 = recordUnitCompletion(undefined, 'math-b1-01', 90, '2026-12-01', 3);
     expect(classifyUnitBucket(p1, '2026-12-02')).toBe('consolidating');
     expect(classifyUnitBucket(p1, '2026-12-04')).toBe('due');
@@ -251,14 +437,27 @@ describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互�
       buckets.unlearned.minutes + buckets.due.minutes + buckets.consolidating.minutes + buckets.mastered.minutes,
     ).toBe(ALL_UNITS.reduce((s, u) => s + u.minutes, 0));
 
+    // Next day continues streak
     const profile = createDefaultProfile('测试同学');
     profile.lastActiveDate = '2026-12-02';
+    profile.streakDays = 4;
     profile.todayUnitsDone = ['math-b1-01'];
     profile.todayMinutesDone = 14;
-    const rolled = rolloverProfileForDate(profile, '2026-12-03');
-    expect(rolled.todayUnitsDone).toHaveLength(0);
-    expect(rolled.todayMinutesDone).toBe(0);
-    expect(rolled.streakDays).toBe(2);
+    const rolledNext = rolloverProfileForDate(profile, '2026-12-03');
+    expect(rolledNext.todayUnitsDone).toHaveLength(0);
+    expect(rolledNext.streakDays).toBe(5);
+
+    // Missed 5 days resets streak to 1 (Audit Fix #2)
+    const rolledMissed = rolloverProfileForDate(profile, '2026-12-08');
+    expect(rolledMissed.streakDays).toBe(1);
+    expect(rolledMissed.todayUnitsDone).toHaveLength(0);
+
+    // Backward clock skew does not wipe today's progress (Audit Fix #2)
+    const rolledBackward = rolloverProfileForDate(profile, '2026-12-01');
+    expect(rolledBackward.todayUnitsDone).toEqual(['math-b1-01']);
+
+    // Malformed date guard
+    expect(Number.isNaN(parseLocalDate('invalid').getTime())).toBe(false);
   });
 
   it('艾宾浩斯 1/2/4/7/15 周期推进与重置正确，新高考多选部分给分准确', () => {
@@ -277,12 +476,12 @@ describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互�
     expect(isMistakeDue(item, '2026-12-02')).toBe(true);
     const step1 = advanceMistakeReview(item, true, '2026-12-02');
     expect(step1.stage).toBe(1);
-    expect(step1.nextReviewDate).toBe('2026-12-04'); // +2天
+    expect(step1.nextReviewDate).toBe('2026-12-04');
     const step2 = advanceMistakeReview(step1, true, '2026-12-04');
-    expect(step2.nextReviewDate).toBe('2026-12-08'); // +4天
+    expect(step2.nextReviewDate).toBe('2026-12-08');
     const reset = advanceMistakeReview(step2, false, '2026-12-08');
     expect(reset.stage).toBe(0);
-    expect(reset.nextReviewDate).toBe('2026-12-09'); // 回第1天
+    expect(reset.nextReviewDate).toBe('2026-12-09');
 
     expect(gradeMultiChoice(['A', 'B'], 'ABC', 6)).toEqual({ score: 4, status: 'partial' });
     expect(gradeMultiChoice(['A', 'D'], 'ABC', 6)).toEqual({ score: 0, status: 'wrong' });
@@ -310,21 +509,38 @@ describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互�
       },
     ];
     const { leaderboard } = computeExamGapLeaderboard(exams, UNITS_BY_ID);
-    // basic: 5 * 1.5 = 7.5 > hard: 10 * 0.6 = 6.0
     expect(leaderboard[0].unitId).toBe('math-b1-01');
     expect(leaderboard[0].priorityScore).toBe(7.5);
   });
 
-  it('微信 SHUMAI-PK 口令编解码无损互通且含 15 题互测；相册导入严格落入搭子空间', () => {
+  it('微信 SHUMAI-PK 口令支持尾随标点/JSON引号清洗、名校题互测解析，相册导入严格落入搭子空间', () => {
     const profile = createDefaultProfile('湖北冲211');
     profile.unitProgress['math-b1-01'] = recordUnitCompletion(undefined, 'math-b1-01', 90, '2026-12-03', 5);
+    const firstElite = ELITE_QUESTIONS[0];
+    profile.mistakes.push({
+      id: 'ms-elite-1',
+      subject: firstElite.subject,
+      unitId: firstElite.unitId,
+      questionId: firstElite.id,
+      prompt: firstElite.prompt,
+      answer: firstElite.answer,
+      analysis: firstElite.explanation,
+      errorReason: '思路卡壳',
+      stage: 0,
+      createdAt: '2026-12-03',
+      lastReviewedDate: '2026-12-03',
+      nextReviewDate: '2026-12-04',
+    });
+
     const code = encodePkCode(profile, ALL_UNITS, '2026-12-03');
     expect(code.startsWith(PK_PREFIX)).toBe(true);
 
-    const decoded = decodePkCode(`快来看看我的进度：\n${code}`, UNITS_BY_ID);
+    // Regression test for Audit Fix #4/#5: trailing JSON quote/comma & WeChat punctuation
+    const decoded = decodePkCode(`{"pkCode":"${code}",}快来PK！`, UNITS_BY_ID, ELITE_QUESTIONS_BY_ID);
     expect(decoded.nickname).toBe('湖北冲211');
     expect(decoded.totalCompletedUnits).toBe(1);
     expect(decoded.challengeQuestions).toHaveLength(15);
+    expect(decoded.challengeQuestions[0].questionId).toBe(firstElite.id);
 
     const bundle: AlbumShareBundle = {
       kind: 'shumai-album-bundle',
@@ -335,7 +551,7 @@ describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互�
       photos: [
         {
           id: 'alb_mine_math_g1_1',
-          owner: 'mine', // Sender's own album
+          owner: 'mine',
           subject: 'math',
           grade: 'g1',
           note: '高一数学板书',
@@ -346,6 +562,6 @@ describe('四组量化复盘、艾宾浩斯错题、考卷拉分榜与双人互�
     };
     const res = importAlbumBundleAsPartner([], bundle);
     expect(res.added).toBe(1);
-    expect(res.nextAlbums[0].owner).toBe('partner'); // Strictly isolated into partner's album!
+    expect(res.nextAlbums[0].owner).toBe('partner');
   });
 });

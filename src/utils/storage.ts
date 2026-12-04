@@ -42,19 +42,69 @@ export function createInitialRootState(): AppRootState {
   };
 }
 
+function sanitizeProfile(
+  base: StudyProfile,
+  raw?: Partial<StudyProfile>,
+): StudyProfile {
+  if (!raw || typeof raw !== 'object') return base;
+  const dailyMinutes = raw.dailyMinutes === 30 || raw.dailyMinutes === 60 || raw.dailyMinutes === 90
+    ? raw.dailyMinutes
+    : base.dailyMinutes;
+  const reviewCycleDays =
+    raw.reviewCycleDays === 3 || raw.reviewCycleDays === 5 || raw.reviewCycleDays === 7
+      ? raw.reviewCycleDays
+      : base.reviewCycleDays;
+
+  return {
+    ...base,
+    ...raw,
+    dailyMinutes,
+    reviewCycleDays,
+    streakDays: typeof raw.streakDays === 'number' && raw.streakDays >= 1 ? raw.streakDays : 1,
+    todayMinutesDone:
+      typeof raw.todayMinutesDone === 'number' && raw.todayMinutesDone >= 0
+        ? raw.todayMinutesDone
+        : 0,
+    todayUnitsDone: Array.isArray(raw.todayUnitsDone) ? raw.todayUnitsDone : [],
+    unitProgress:
+      raw.unitProgress && typeof raw.unitProgress === 'object' ? raw.unitProgress : {},
+    math60Status:
+      raw.math60Status && typeof raw.math60Status === 'object' ? raw.math60Status : {},
+    mistakes: Array.isArray(raw.mistakes) ? raw.mistakes : [],
+    exams: Array.isArray(raw.exams) ? raw.exams : [],
+    vocabMastery:
+      raw.vocabMastery && typeof raw.vocabMastery === 'object' ? raw.vocabMastery : {},
+    bioMemoDone:
+      raw.bioMemoDone && typeof raw.bioMemoDone === 'object' ? raw.bioMemoDone : {},
+    chemAtlasDone:
+      raw.chemAtlasDone && typeof raw.chemAtlasDone === 'object' ? raw.chemAtlasDone : {},
+    grammarStageDone:
+      raw.grammarStageDone && typeof raw.grammarStageDone === 'object'
+        ? raw.grammarStageDone
+        : {},
+    eliteQuestionDone:
+      raw.eliteQuestionDone && typeof raw.eliteQuestionDone === 'object'
+        ? raw.eliteQuestionDone
+        : {},
+  };
+}
+
 export function loadAppState(): AppRootState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialRootState();
     const parsed = JSON.parse(raw) as Partial<AppRootState>;
     const base = createInitialRootState();
+    const theme = parsed.theme === 'charcoal' ? 'charcoal' : 'paper';
+    const activeProfile = parsed.activeProfile === 'partnerLocal' ? 'partnerLocal' : 'primary';
     return {
       ...base,
-      ...parsed,
+      theme,
+      activeProfile,
       version: STATE_VERSION,
       profiles: {
-        primary: { ...base.profiles.primary, ...(parsed.profiles?.primary || {}) },
-        partnerLocal: { ...base.profiles.partnerLocal, ...(parsed.profiles?.partnerLocal || {}) },
+        primary: sanitizeProfile(base.profiles.primary, parsed.profiles?.primary),
+        partnerLocal: sanitizeProfile(base.profiles.partnerLocal, parsed.profiles?.partnerLocal),
       },
       albums: Array.isArray(parsed.albums) ? parsed.albums : [],
     };
@@ -72,21 +122,20 @@ export function saveAppState(state: AppRootState): void {
 }
 
 /**
- * Refresh daily counters & streak whenever the local calendar date crosses midnight.
+ * Refresh daily counters & streak whenever the local calendar date advances past lastActiveDate.
+ * Guards against backward system clock jumps and properly resets streak if >= 1 full day was missed.
  */
 export function rolloverProfileForDate(profile: StudyProfile, todayStr: string): StudyProfile {
-  if (profile.lastActiveDate === todayStr) return profile;
-  const yesterday = new Date();
+  if (!todayStr || todayStr <= profile.lastActiveDate) return profile;
   const [y, m, d] = todayStr.split('-').map(Number);
-  yesterday.setFullYear(y, m - 1, d - 1);
+  if (!y || !m || !d) return profile;
+  const yesterday = new Date(y, m - 1, d - 1);
   const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
 
   const keptStreak =
     profile.lastActiveDate === yStr && profile.todayUnitsDone.length > 0
       ? profile.streakDays + 1
-      : profile.todayUnitsDone.length > 0
-        ? Math.max(1, profile.streakDays)
-        : 1;
+      : 1;
 
   return {
     ...profile,
@@ -124,13 +173,16 @@ export async function restoreFullMigrationPackage(
     throw new Error('不是有效的「数脉完整迁移包」JSON 文件，请确认文件来源。');
   }
   const base = createInitialRootState();
+  const theme = pkg.state.theme === 'charcoal' ? 'charcoal' : 'paper';
+  const activeProfile = pkg.state.activeProfile === 'partnerLocal' ? 'partnerLocal' : 'primary';
   const merged: AppRootState = {
     ...base,
-    ...pkg.state,
+    theme,
+    activeProfile,
     version: STATE_VERSION,
     profiles: {
-      primary: { ...base.profiles.primary, ...(pkg.state.profiles?.primary || {}) },
-      partnerLocal: { ...base.profiles.partnerLocal, ...(pkg.state.profiles?.partnerLocal || {}) },
+      primary: sanitizeProfile(base.profiles.primary, pkg.state.profiles?.primary),
+      partnerLocal: sanitizeProfile(base.profiles.partnerLocal, pkg.state.profiles?.partnerLocal),
     },
     albums: Array.isArray(pkg.state.albums) ? pkg.state.albums : [],
   };

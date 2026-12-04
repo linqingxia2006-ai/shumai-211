@@ -16,16 +16,43 @@ interface Token {
  * Tokenize mixed prose with $$...$$, $...$, **bold**, and `code`.
  * Safe for KaTeX offline rendering and handles escaped dollars cleanly.
  */
-function tokenize(input: string): Token[] {
+function tokenizeInlineNoBold(input: string): Token[] {
   const tokens: Token[] = [];
-  // Regex order matters: display math $$...$$ -> inline math $...$ -> bold **...** -> inline code `...`
-  const regex = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\*\*([^*]+?)\*\*|`([^`\n]+?)`/g;
+  const regex = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|`([^`\n]+?)`/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
   while ((match = regex.exec(input)) !== null) {
     if (match.index > lastIndex) {
       tokens.push({ type: 'text', content: input.slice(lastIndex, match.index) });
+    }
+    if (match[1] !== undefined) {
+      tokens.push({ type: 'displayMath', content: match[1].trim() });
+    } else if (match[2] !== undefined) {
+      tokens.push({ type: 'inlineMath', content: match[2].trim() });
+    } else if (match[3] !== undefined) {
+      tokens.push({ type: 'code', content: match[3] });
+    }
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < input.length) {
+    tokens.push({ type: 'text', content: input.slice(lastIndex) });
+  }
+  return tokens;
+}
+
+function tokenize(input: string): Token[] {
+  const safe = typeof input === 'string' ? input : '';
+  const tokens: Token[] = [];
+  // Regex order matters: display math $$...$$ -> inline math $...$ -> bold **...** -> inline code `...`
+  const regex = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\*\*([^*]+?)\*\*|`([^`\n]+?)`/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(safe)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', content: safe.slice(lastIndex, match.index) });
     }
     if (match[1] !== undefined) {
       tokens.push({ type: 'displayMath', content: match[1].trim() });
@@ -39,8 +66,8 @@ function tokenize(input: string): Token[] {
     lastIndex = regex.lastIndex;
   }
 
-  if (lastIndex < input.length) {
-    tokens.push({ type: 'text', content: input.slice(lastIndex) });
+  if (lastIndex < safe.length) {
+    tokens.push({ type: 'text', content: safe.slice(lastIndex) });
   }
   return tokens;
 }
@@ -58,19 +85,22 @@ function renderLatex(expr: string, displayMode: boolean): string {
   }
 }
 
-export const MathText: React.FC<MathTextProps> = ({ text, className = '', inline = false }) => {
-  const tokens = useMemo(() => tokenize(text), [text]);
-
-  const content = tokens.map((tok, idx) => {
+function renderTokenNodes(tokens: Token[], keyPrefix = ''): React.ReactNode[] {
+  return tokens.map((tok, idx) => {
+    const key = `${keyPrefix}${idx}`;
     if (tok.type === 'text') {
-      return <React.Fragment key={idx}>{tok.content}</React.Fragment>;
+      return <React.Fragment key={key}>{tok.content}</React.Fragment>;
     }
     if (tok.type === 'bold') {
-      return <strong key={idx}>{tok.content}</strong>;
+      return (
+        <strong key={key}>
+          {renderTokenNodes(tokenizeInlineNoBold(tok.content), `${key}-b-`)}
+        </strong>
+      );
     }
     if (tok.type === 'code') {
       return (
-        <code key={idx} className="inline-code">
+        <code key={key} className="inline-code">
           {tok.content}
         </code>
       );
@@ -78,7 +108,7 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '', inline
     if (tok.type === 'displayMath') {
       return (
         <span
-          key={idx}
+          key={key}
           className="math-display-block"
           dangerouslySetInnerHTML={{ __html: renderLatex(tok.content, true) }}
         />
@@ -86,12 +116,17 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '', inline
     }
     return (
       <span
-        key={idx}
+        key={key}
         className="math-inline"
         dangerouslySetInnerHTML={{ __html: renderLatex(tok.content, false) }}
       />
     );
   });
+}
+
+export const MathText: React.FC<MathTextProps> = ({ text, className = '', inline = false }) => {
+  const tokens = useMemo(() => tokenize(text), [text]);
+  const content = renderTokenNodes(tokens);
 
   if (inline) {
     return <span className={`math-prose ${className}`}>{content}</span>;

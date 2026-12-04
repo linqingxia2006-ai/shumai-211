@@ -23,6 +23,7 @@ import { ALL_UNITS, SUBJECT_LIST, SUBJECT_META, UNITS_BY_ID } from '../data/curr
 import { computeExamGapLeaderboard, recommendUnitsForDescription } from '../utils/schedule';
 import { compressImageFile, deleteImageFromDb, getManyImagesFromDb, saveImageToDb } from '../utils/mediaDb';
 import { getTodayStr } from '../utils/date';
+import { MathText } from './MathText';
 
 interface ExamAnalyzerViewProps {
   exams: ExamRecord[];
@@ -105,14 +106,21 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
 
   const handleCreateExam = (e: React.FormEvent) => {
     e.preventDefault();
+    const safeTotal = Number.isFinite(totalScore) ? Math.max(10, totalScore) : 100;
+    const safeObtained = Number.isFinite(obtainedScore)
+      ? Math.min(safeTotal, Math.max(0, obtainedScore))
+      : 0;
+    const safeTarget = Number.isFinite(targetScore)
+      ? Math.min(safeTotal, Math.max(0, targetScore))
+      : safeTotal;
     const newExam: ExamRecord = {
       id: `exam_${Date.now()}`,
       subject,
       title: title.trim() || `${SUBJECT_META[subject].name}月考/联考卷 (${date})`,
       date,
-      totalScore: Math.max(10, totalScore),
-      obtainedScore: Math.max(0, obtainedScore),
-      targetScore: Math.max(0, targetScore),
+      totalScore: safeTotal,
+      obtainedScore: safeObtained,
+      targetScore: safeTarget,
       photoIds: [],
       mistakes: [],
     };
@@ -123,13 +131,13 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
     setStatusMsg('考卷已建档！现在可拍照上传卷面并登记错题，系统将自动计算拉分项优先级。');
   };
 
-  const handleUploadExamPhotos = async (files: FileList | null) => {
-    if (!files || files.length === 0 || !selectedExam) return;
+  const handleUploadExamPhotos = async (fileList: File[]) => {
+    if (fileList.length === 0 || !selectedExam) return;
     setUploading(true);
     try {
       const newIds: string[] = [];
       const newUrlMap: Record<string, string> = {};
-      for (const file of Array.from(files)) {
+      for (const file of fileList) {
         const { dataUrl } = await compressImageFile(file, 1500, 0.78);
         const id = `examimg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         await saveImageToDb(id, dataUrl);
@@ -162,11 +170,14 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
     e.preventDefault();
     if (!selectedExam || !desc.trim()) return;
     const matchedUnitId = pickedUnitId || recommendedUnits[0]?.unit.id;
+    const safeLost = Number.isFinite(lostScore)
+      ? Math.min(selectedExam.totalScore, Math.max(0.5, lostScore))
+      : 1;
     const entry: ExamMistakeEntry = {
       id: `em_${Date.now()}`,
       questionNo: qNo.trim() || `第${selectedExam.mistakes.length + 1}错题`,
       description: desc.trim(),
-      lostScore: Math.max(0.5, lostScore),
+      lostScore: safeLost,
       tier,
       errorReason: reason,
       unitId: matchedUnitId,
@@ -317,7 +328,7 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
                         <span className="subject-badge" style={{ backgroundColor: s.softBg, color: s.accentColor }}>
                           {s.shortName}
                         </span>
-                        <span>{item.unitTitle}</span>
+                        <MathText text={item.unitTitle} inline />
                       </div>
                       <div className="muted-xs">
                         累计失分 {item.totalLostScore} 分 · 提分潜力值{' '}
@@ -432,8 +443,9 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
                     capture="environment"
                     hidden
                     onChange={(e) => {
-                      handleUploadExamPhotos(e.target.files);
+                      const picked = Array.from(e.target.files || []);
                       e.target.value = '';
+                      void handleUploadExamPhotos(picked);
                     }}
                   />
                 </label>
@@ -447,8 +459,9 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
                     multiple
                     hidden
                     onChange={(e) => {
-                      handleUploadExamPhotos(e.target.files);
+                      const picked = Array.from(e.target.files || []);
                       e.target.value = '';
+                      void handleUploadExamPhotos(picked);
                     }}
                   />
                 </label>
@@ -559,7 +572,10 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
                       className={`rec-chip ${chosen ? 'active' : ''}`}
                       onClick={() => setPickedUnitId(unit.id)}
                     >
-                      <span>[{SUBJECT_META[unit.subject].shortName}] {unit.title}</span>
+                      <span>
+                        [{SUBJECT_META[unit.subject].shortName}]{' '}
+                        <MathText text={unit.title} inline />
+                      </span>
                       {matchedTerms.length > 0 && (
                         <small className="muted-xs">({matchedTerms[0]})</small>
                       )}
@@ -593,7 +609,7 @@ export const ExamAnalyzerView: React.FC<ExamAnalyzerViewProps> = ({
                         <div style={{ marginTop: 4 }}>{m.description}</div>
                         {u && (
                           <div className="muted-xs" style={{ marginTop: 2 }}>
-                            关联微单元：{u.title}
+                            关联微单元：<MathText text={u.title} inline />
                           </div>
                         )}
                       </div>

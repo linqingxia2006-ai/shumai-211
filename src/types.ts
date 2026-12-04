@@ -13,6 +13,8 @@ export type GradeId = 'g1' | 'g2' | 'g3';
 export type ProfileSlot = 'primary' | 'partnerLocal';
 export type TabId =
   | 'study'
+  | 'elite'
+  | 'boost'
   | 'physics'
   | 'math60'
   | 'mistakes'
@@ -20,6 +22,8 @@ export type TabId =
   | 'partner'
   | 'albums'
   | 'settings';
+
+export type VocabMastery = 'unseen' | 'learning' | 'known';
 
 export type ErrorReason =
   | '概念不清'
@@ -93,6 +97,147 @@ export interface PracticeQuestion {
   points?: number;
   explanation: string;
   pitfall?: string;
+}
+
+export interface EliteQuestion extends PracticeQuestion {
+  subject: SubjectId;
+  unitId: string;
+  province: string;
+  school: string;
+  examFocus: string;
+}
+
+export interface VocabEntry {
+  word: string;
+  pos: string;
+  meaning: string;
+  tier: 'core' | 'gaokao' | 'sprint';
+  derivatives: string[];
+}
+
+export interface PolysemyEntry {
+  word: string;
+  pos: string;
+  commonMeaning: string;
+  examMeaning: string;
+  exampleEn: string;
+  exampleZh: string;
+}
+
+export interface GrammarLesson {
+  id: string;
+  level: number;
+  levelBadge: string;
+  title: string;
+  plainIntro: string;
+  formulaTable: Array<{ label: string; rule: string; example: string }>;
+  commonErrors: Array<{ wrong: string; right: string; why: string }>;
+  mnemonic: string;
+  miniQuiz: Array<{
+    id: string;
+    prompt: string;
+    options: { key: string; text: string }[];
+    answer: string;
+    chineseSkeleton: string;
+  }>;
+}
+
+export interface WritingUpgradeItem {
+  id: string;
+  category: string;
+  basicExpr: string;
+  advancedExpr: string;
+  zhMeaning: string;
+  sampleEn: string;
+  sampleZh: string;
+}
+
+export interface AdvancedPatternItem {
+  id: string;
+  name: string;
+  scoreImpact: string;
+  structure: string;
+  usageTip: string;
+  exampleEn: string;
+  exampleZh: string;
+}
+
+export interface WritingGenreTemplate {
+  id: string;
+  genre: string;
+  opening: string;
+  bodyConnectors: string;
+  closing: string;
+  pitfall: string;
+}
+
+export interface EmotionPackItem {
+  emotion: string;
+  basicWord: string;
+  advancedPhrases: string[];
+  actionSentence: string;
+  zh: string;
+}
+
+export interface ChemFlowStage {
+  stage: number;
+  title: string;
+  goal: string;
+  commonOps: Array<{ op: string; purpose: string; scorePhrase: string }>;
+  pitfalls: string[];
+}
+
+export interface ChemFlowCase {
+  id: string;
+  title: string;
+  sourceTag: string;
+  rawMaterial: string;
+  targetProduct: string;
+  flowSteps: string[];
+  keyEquations: string[];
+  highFreqQA: Array<{ q: string; a: string }>;
+}
+
+export interface ChemCompoundCard {
+  id: string;
+  formula: string;
+  name: string;
+  alias?: string;
+  category: '金属及化合物' | '非金属及化合物' | '核心有机物';
+  appearance: string;
+  solubility: string;
+  keyReactions: string[];
+  identification: string;
+  examTrap: string;
+}
+
+export interface BioMemoItem {
+  id: string;
+  book: BookId;
+  topic: string;
+  /** Wrap key recall terms in {{...}} for interactive cloze self-test mode */
+  statement: string;
+  freq: '高频必背' | '教材黑体字' | '易错长句';
+}
+
+export interface BioPatternGuide {
+  id: string;
+  title: string;
+  examWeight: string;
+  recognizeSignal: string;
+  threeStepMethod: string[];
+  standardPhrases: string[];
+  classicTrap: string;
+}
+
+export interface MathPhyRescueItem {
+  id: string;
+  subject: 'math' | 'physics';
+  tag: string;
+  title: string;
+  formulaOrRule: string;
+  examTrick: string;
+  pitfall: string;
 }
 
 export interface MicroUnit {
@@ -225,6 +370,11 @@ export interface StudyProfile {
   exams: ExamRecord[];
   partnerSnapshot?: PartnerPkSnapshot;
   lastPkQuizScore?: { score: number; total: number; date: string };
+  vocabMastery?: Record<string, VocabMastery>;
+  bioMemoDone?: Record<string, boolean>;
+  chemAtlasDone?: Record<string, boolean>;
+  grammarStageDone?: Record<string, boolean>;
+  eliteQuestionDone?: Record<string, { correct: boolean; date: string }>;
 }
 
 export interface AppRootState {

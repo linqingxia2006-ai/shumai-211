@@ -19,6 +19,7 @@ import {
 } from '../types';
 import { getMediaStorageStats, shareOrDownloadJson } from '../utils/mediaDb';
 import { buildFullMigrationPackage, restoreFullMigrationPackage } from '../utils/storage';
+import { DesktopInstallerCard } from './DesktopInstallerCard';
 
 interface SettingsViewProps {
   rootState: AppRootState;
@@ -74,8 +75,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const handleImportFullBackup = async (files: FileList | null) => {
-    const f = files?.[0];
+  const handleImportFullBackup = async (fileList: File[]) => {
+    const f = fileList[0];
     if (!f) return;
     setErrMsg(null);
     setBusyMsg('正在校验并恢复完整迁移包与 IndexedDB 原图…');
@@ -175,6 +176,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ONE-TAP FULLSCREEN DESKTOP INSTALLER + PARTNER QR CODE */}
+      <DesktopInstallerCard
+        canInstallPwa={canInstallPwa}
+        isStandalone={isStandalone}
+        onPromptInstall={onPromptInstall}
+      />
 
       {/* ANDROID 1-CLICK INSTALL + IPAD & ANDROID 3-STEP ILLUSTRATED GUIDE */}
       <div className="card-surface">
@@ -324,8 +332,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 accept="*/*,.json,application/json,text/plain"
                 hidden
                 onChange={(e) => {
-                  handleImportFullBackup(e.target.files);
+                  const picked = Array.from(e.target.files || []);
                   e.target.value = '';
+                  void handleImportFullBackup(picked);
                 }}
               />
             </label>

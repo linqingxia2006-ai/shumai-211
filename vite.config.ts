@@ -48,7 +48,12 @@ function shumaiServiceWorkerPlugin(): Plugin {
       const distDir = path.resolve(__dirname, 'dist');
       if (!fs.existsSync(distDir)) return;
 
-      const precachePaths = new Set<string>(['./', './index.html', './manifest.webmanifest']);
+      const precachePaths = new Set<string>([
+        './',
+        './index.html',
+        './install.html',
+        './manifest.webmanifest',
+      ]);
 
       const walk = (dir: string, relPrefix = '') => {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -113,18 +118,46 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML / Document navigation -> Network-First with offline fallback to cached index.html
-  const isNavigation =
-    request.mode === 'navigate' ||
-    (request.headers.get('accept') || '').includes('text/html') ||
-    url.pathname.endsWith('/') ||
-    url.pathname.endsWith('.html');
+  // Never intercept Apple .mobileconfig profile downloads (let iOS/iPadOS Safari handle directly!)
+  if (url.pathname.endsWith('.mobileconfig')) {
+    return;
+  }
 
-  if (isNavigation) {
+  // Dedicated HTML navigation for install.html -> keep strictly separate from index.html cache!
+  if (url.pathname.endsWith('/install.html')) {
     event.respondWith(
       fetch(request)
         .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
+          const ct = networkRes.headers.get('content-type') || '';
+          if (networkRes && networkRes.ok && ct.includes('text/html')) {
+            const copy = networkRes.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put('./install.html', copy));
+          }
+          return networkRes;
+        })
+        .catch(async () => {
+          const cached = await caches.match('./install.html');
+          return cached || caches.match('./index.html') || new Response('离线缓存加载失败，请联网刷新一次。', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          });
+        })
+    );
+    return;
+  }
+
+  // Main app HTML navigation -> Network-First with offline fallback to cached index.html
+  const isHtmlNav =
+    (request.mode === 'navigate' && !/\\.[a-z0-9]+$/i.test(url.pathname)) ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html');
+
+  if (isHtmlNav) {
+    event.respondWith(
+      fetch(request)
+        .then((networkRes) => {
+          const ct = networkRes.headers.get('content-type') || '';
+          if (networkRes && networkRes.ok && ct.includes('text/html')) {
             const copy = networkRes.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put('./index.html', copy));
           }
@@ -186,6 +219,11 @@ export default defineConfig({
           ) {
             return 'vendor';
           }
+          if (id.includes('/src/data/vocab/')) return 'vocab-bank';
+          if (id.includes('/src/data/elite') || id.includes('/src/data/provincialElite')) {
+            return 'elite-bank';
+          }
+          if (id.includes('/src/data/') && id.includes('BoostData')) return 'boost-data';
           if (id.includes('/src/data/') && id.includes('XbUnits')) return 'curriculum-xb';
           if (id.includes('/src/data/')) return 'curriculum-base';
           return undefined;

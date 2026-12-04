@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import App from '../App';
+import { MathText } from '../components/MathText';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,8 +35,8 @@ Object.defineProperty(window, 'matchMedia', {
 
 HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
-describe('App 全频道渲染与切换冒烟测试', () => {
-  it('正常挂载并在 8 大频道间无报错切换', async () => {
+describe('App 全频道渲染、专项急救站、名校题库与缺陷回归测试', () => {
+  it('正常挂载并在 10 大频道间无报错切换', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -47,12 +48,13 @@ describe('App 全频道渲染与切换冒烟测试', () => {
     expect(container.textContent).toContain('五科微单元精学室');
     expect(container.textContent).toContain('待复习（未完成）');
 
-    // Click through all 8 sidebar navigation buttons
     const navButtons = Array.from(container.querySelectorAll('.sidebar-nav .nav-btn')) as HTMLButtonElement[];
-    expect(navButtons.length).toBe(8);
+    expect(navButtons.length).toBe(10);
 
     const expectedHeadings = [
       '五科微单元精学室',
+      '全国省级示范重点高中 · 湖北同源名校刷题营',
+      '英语 / 化生 / 数理 · 专项提分急救站',
       '物理 6 大 60fps 动态仿真实验室',
       '数学必修一深度 60 考点诊断热力图',
       '五科统一艾宾浩斯智能错题本',
@@ -75,7 +77,7 @@ describe('App 全频道渲染与切换冒烟测试', () => {
     container.remove();
   });
 
-  it('精学室按科目动态展示真实教材册次（数化生隐藏必修三，物英显示必修三），选必三筛选与进入微单元正常', async () => {
+  it('精学室按科目动态展示真实教材册次（数化生隐藏必修三，物英显示必修三），选必三筛选正常', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -91,25 +93,22 @@ describe('App 全频道渲染与切换冒烟测试', () => {
     const getSubjectButtons = () =>
       Array.from(container.querySelectorAll('.pill-row .pill-tab')) as HTMLButtonElement[];
 
-    // 数学：5册，无必修三
     const mathBtn = getSubjectButtons().find((b) => b.textContent?.includes('数学'));
-    expect(mathBtn).toBeDefined();
     await act(async () => {
       mathBtn!.click();
     });
-    const mathBookLabels = getBookButtons().map((b) => b.textContent?.trim());
-    expect(mathBookLabels).toEqual(['全部册次', '必修一', '必修二', '选必一', '选必二', '选必三']);
+    expect(getBookButtons().map((b) => b.textContent?.trim())).toEqual([
+      '全部册次', '必修一', '必修二', '选必一', '选必二', '选必三',
+    ]);
 
-    // 物理：6册，含必修三
     const phyBtn = getSubjectButtons().find((b) => b.textContent?.includes('物理'));
-    expect(phyBtn).toBeDefined();
     await act(async () => {
       phyBtn!.click();
     });
-    const phyBookLabels = getBookButtons().map((b) => b.textContent?.trim());
-    expect(phyBookLabels).toEqual(['全部册次', '必修一', '必修二', '必修三', '选必一', '选必二', '选必三']);
+    expect(getBookButtons().map((b) => b.textContent?.trim())).toEqual([
+      '全部册次', '必修一', '必修二', '必修三', '选必一', '选必二', '选必三',
+    ]);
 
-    // 在物理下选中「必修三」，再切到「化学」（无必修三）时自动重置为全部册次且卡片不为空
     const b3Btn = getBookButtons().find((b) => b.textContent?.trim() === '必修三');
     await act(async () => {
       b3Btn!.click();
@@ -118,13 +117,10 @@ describe('App 全频道渲染与切换冒烟测试', () => {
     await act(async () => {
       chemBtn!.click();
     });
-    const chemBookLabels = getBookButtons().map((b) => b.textContent?.trim());
-    expect(chemBookLabels).not.toContain('必修三');
+    expect(getBookButtons().map((b) => b.textContent?.trim())).not.toContain('必修三');
     expect(container.querySelectorAll('.unit-card').length).toBeGreaterThan(20);
 
-    // 点击「选必三」筛选并打开第一个微单元
     const xb3Btn = getBookButtons().find((b) => b.textContent?.trim() === '选必三');
-    expect(xb3Btn).toBeDefined();
     await act(async () => {
       xb3Btn!.click();
     });
@@ -134,6 +130,56 @@ describe('App 全频道渲染与切换冒烟测试', () => {
       (xb3Cards[0] as HTMLElement).click();
     });
     expect(container.textContent).toContain('选择性必修第三册');
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it('审计回归：MathText 粗体包裹 KaTeX 公式正确渲染无裸 $，专项急救站 5 大模块与名校限时微测交互正常', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    // Regression test for Audit Fix #1: **bold** wrapping $math$
+    await act(async () => {
+      root.render(<MathText text="酚酯水解共耗 **$2\,\text{mol}\,\text{NaOH}$**！" />);
+    });
+    expect(container.querySelector('strong .katex')).not.toBeNull();
+    expect(container.textContent).not.toContain('$');
+
+    // Render full App and exercise Boost & Elite views
+    await act(async () => {
+      root.render(<App />);
+    });
+
+    const navButtons = Array.from(container.querySelectorAll('.sidebar-nav .nav-btn')) as HTMLButtonElement[];
+    // Open Boost tab (index 2) and click through all 5 sub-tabs
+    await act(async () => {
+      navButtons[2].click();
+    });
+    const boostTabs = Array.from(container.querySelectorAll('.pill-row .pill-tab')) as HTMLButtonElement[];
+    expect(boostTabs.length).toBe(5);
+    for (const tab of boostTabs) {
+      await act(async () => {
+        tab.click();
+      });
+    }
+    expect(container.textContent).toContain('生物 100 必背黑体字/长句');
+
+    // Open Elite Drill tab (index 1) and activate 15-min timed sprint
+    await act(async () => {
+      navButtons[1].click();
+    });
+    const timedBtn = Array.from(container.querySelectorAll('.seg-btn')).find((b) =>
+      b.textContent?.includes('15 分钟名校限时微测'),
+    ) as HTMLButtonElement;
+    expect(timedBtn).toBeDefined();
+    await act(async () => {
+      timedBtn.click();
+    });
+    expect(container.querySelectorAll('.question-card').length).toBe(5);
 
     await act(async () => {
       root.unmount();

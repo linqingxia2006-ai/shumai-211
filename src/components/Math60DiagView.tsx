@@ -115,7 +115,9 @@ export const Math60DiagView: React.FC<Math60DiagViewProps> = ({
                         title={`#${pt.index} ${pt.title}`}
                       >
                         <span className="tile-num">{String(pt.index).padStart(2, '0')}</span>
-                        <span className="tile-title">{pt.title}</span>
+                        <span className="tile-title">
+                          <MathText text={pt.title} inline />
+                        </span>
                       </button>
                     );
                   })}
@@ -134,7 +136,9 @@ export const Math60DiagView: React.FC<Math60DiagViewProps> = ({
             <span className="tag-accent">考点 #{String(selectedPoint.index).padStart(2, '0')}</span>
             <span className="tag-subtle">{selectedPoint.gaokaoFreq}</span>
           </div>
-          <h2 className="inspector-title">{selectedPoint.title}</h2>
+          <h2 className="inspector-title">
+            <MathText text={selectedPoint.title} inline />
+          </h2>
           <div className="muted-xs">{selectedPoint.chapter}</div>
 
           <div className="inspector-block">

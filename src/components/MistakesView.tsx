@@ -20,7 +20,7 @@ import {
 } from '../types';
 import { ALL_UNITS, SUBJECT_LIST, SUBJECT_META, UNITS_BY_ID } from '../data/curriculum';
 import { isMistakeDue, recommendUnitsForDescription } from '../utils/schedule';
-import { compressImageFile, getManyImagesFromDb, saveImageToDb } from '../utils/mediaDb';
+import { compressImageFile, deleteImageFromDb, getManyImagesFromDb, saveImageToDb } from '../utils/mediaDb';
 import { MathText } from './MathText';
 
 interface MistakesViewProps {
@@ -104,19 +104,31 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
     });
   }, [mistakes, subjectFilter, modeFilter, todayStr]);
 
-  const handlePhotoUpload = async (files: FileList | null) => {
-    const file = files?.[0];
+  const handlePhotoUpload = async (fileList: File[]) => {
+    const file = fileList[0];
     if (!file) return;
     try {
       const { dataUrl } = await compressImageFile(file);
       const pid = `mistake_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       await saveImageToDb(pid, dataUrl);
+      if (newPhotoId) {
+        void deleteImageFromDb(newPhotoId);
+      }
       setNewPhotoId(pid);
       setNewPhotoPreview(dataUrl);
       setPhotoMap((prev) => ({ ...prev, [pid]: dataUrl }));
     } catch {
       // ignore invalid image
     }
+  };
+
+  const handleCancelForm = () => {
+    if (newPhotoId) {
+      void deleteImageFromDb(newPhotoId);
+      setNewPhotoId(undefined);
+      setNewPhotoPreview(null);
+    }
+    setShowAddForm(false);
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -256,7 +268,7 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
                   className={`rec-chip ${(newUnitId || suggestions[0]?.unit.id) === unit.id ? 'active' : ''}`}
                   onClick={() => setNewUnitId(unit.id)}
                 >
-                  {unit.title}
+                  <MathText text={unit.title} inline />
                 </button>
               ))}
             </div>
@@ -294,7 +306,11 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
                 accept="image/*"
                 capture="environment"
                 hidden
-                onChange={(e) => handlePhotoUpload(e.target.files)}
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files || []);
+                  e.target.value = '';
+                  void handlePhotoUpload(picked);
+                }}
               />
             </label>
             <label className="btn-outline file-label-btn">
@@ -304,7 +320,11 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
                 type="file"
                 accept="image/*"
                 hidden
-                onChange={(e) => handlePhotoUpload(e.target.files)}
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files || []);
+                  e.target.value = '';
+                  void handlePhotoUpload(picked);
+                }}
               />
             </label>
             {newPhotoPreview && (
@@ -313,7 +333,7 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
           </div>
 
           <div className="form-footer">
-            <button type="button" className="btn-ghost" onClick={() => setShowAddForm(false)}>
+            <button type="button" className="btn-ghost" onClick={handleCancelForm}>
               取消
             </button>
             <button type="submit" className="btn-primary">
@@ -426,7 +446,7 @@ export const MistakesView: React.FC<MistakesViewProps> = ({
                       className="text-link-btn"
                       onClick={() => onJumpToUnit(unit.id)}
                     >
-                      去微单元：{unit.title} <ArrowRight size={13} />
+                      去微单元：<MathText text={unit.title} inline /> <ArrowRight size={13} />
                     </button>
                   )}
                 </div>

@@ -1,4 +1,5 @@
 import type {
+  EliteQuestion,
   MicroUnit,
   PartnerPkSnapshot,
   PkChallengeItem,
@@ -21,12 +22,24 @@ interface CompactPkPayload {
   sb: [number, number, number, number, number]; // [math, physics, chemistry, biology, english]
   e: number; // avgExamRate
   q: Array<
-    | [0, string, string] // ref to built-in unitId + questionId
+    | [0, string, string] // ref to built-in unitId + questionId (also supports elite questionId)
     | [1, SubjectId, string, string, string] // custom prompt, answer, analysis
   >;
 }
 
 const SUBJECT_ORDER: SubjectId[] = ['math', 'physics', 'chemistry', 'biology', 'english'];
+
+/** Truncate without cutting in the middle of an inline $...$ LaTeX expression */
+function safeFormulaSlice(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  let sliced = text.slice(0, maxLen);
+  const dollarCount = (sliced.match(/\$/g) || []).length;
+  if (dollarCount % 2 !== 0) {
+    const lastDollar = sliced.lastIndexOf('$');
+    if (lastDollar > 0) sliced = sliced.slice(0, lastDollar);
+  }
+  return `${sliced.trimEnd()}…`;
+}
 
 function utf8ToBase64Url(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -105,9 +118,9 @@ export function encodePkCode(
       challengeRefs.push([
         1,
         m.subject,
-        m.prompt.slice(0, 120),
-        m.answer.slice(0, 60),
-        m.analysis.slice(0, 120),
+        safeFormulaSlice(m.prompt, 120),
+        safeFormulaSlice(m.answer, 60),
+        safeFormulaSlice(m.analysis, 120),
       ]);
     }
   }
@@ -146,13 +159,19 @@ export function encodePkCode(
 export function decodePkCode(
   rawText: string,
   unitsById: Record<string, MicroUnit>,
+  eliteById?: Record<string, EliteQuestion>,
 ): PartnerPkSnapshot {
   const cleaned = rawText.trim();
   const idx = cleaned.indexOf(PK_PREFIX);
   if (idx === -1) {
     throw new Error('未识别到 SHUMAI-PK: 口令前缀，请完整复制微信口令后再粘贴。');
   }
-  const token = cleaned.slice(idx + PK_PREFIX.length).split(/\s+/)[0];
+  const afterPrefix = cleaned.slice(idx + PK_PREFIX.length);
+  const tokenMatch = afterPrefix.match(/^[A-Za-z0-9_-]+/);
+  const token = tokenMatch ? tokenMatch[0] : '';
+  if (!token) {
+    throw new Error('PK 口令内容为空或格式损坏，请让搭子重新点击「一键复制口令」。');
+  }
   let parsed: CompactPkPayload;
   try {
     parsed = JSON.parse(base64UrlToUtf8(token)) as CompactPkPayload;
@@ -189,6 +208,19 @@ export function decodePkCode(
           analysis: q.explanation,
           options: q.options,
           type: q.type,
+        });
+      } else if (eliteById && eliteById[entry[2]]) {
+        const eq = eliteById[entry[2]];
+        challengeQuestions.push({
+          id: `elite-${eq.id}`,
+          subject: eq.subject,
+          unitId: eq.unitId,
+          questionId: eq.id,
+          prompt: eq.prompt,
+          answer: eq.answer,
+          analysis: eq.explanation,
+          options: eq.options,
+          type: eq.type,
         });
       }
     } else if (entry[0] === 1) {

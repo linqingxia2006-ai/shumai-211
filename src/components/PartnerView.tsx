@@ -17,15 +17,20 @@ import type {
   SubjectId,
 } from '../types';
 import { ALL_UNITS, SUBJECT_LIST, SUBJECT_META, UNITS_BY_ID } from '../data/curriculum';
+import { ELITE_QUESTIONS_BY_ID } from '../data/provincialEliteQuestions';
 import { decodePkCode, encodePkCode } from '../utils/pkSync';
 import { classifyUnitBucket, gradeMultiChoice, normalizeFillAnswer } from '../utils/schedule';
 import { shareOrDownloadJson } from '../utils/mediaDb';
 import { MathText } from './MathText';
+import { DesktopInstallerCard } from './DesktopInstallerCard';
 
 interface PartnerViewProps {
   activeProfile: ProfileSlot;
   profiles: Record<ProfileSlot, StudyProfile>;
   todayStr: string;
+  canInstallPwa?: boolean;
+  isStandalone?: boolean;
+  onPromptInstall?: () => void;
   onSwitchProfile: (slot: ProfileSlot) => void;
   onUpdateNickname: (nickname: string) => void;
   onSavePartnerSnapshot: (snap: PartnerPkSnapshot) => void;
@@ -36,6 +41,9 @@ export const PartnerView: React.FC<PartnerViewProps> = ({
   activeProfile,
   profiles,
   todayStr,
+  canInstallPwa = false,
+  isStandalone = false,
+  onPromptInstall = () => {},
   onSwitchProfile,
   onUpdateNickname,
   onSavePartnerSnapshot,
@@ -108,7 +116,7 @@ export const PartnerView: React.FC<PartnerViewProps> = ({
       return;
     }
     try {
-      const snap = decodePkCode(text, UNITS_BY_ID);
+      const snap = decodePkCode(text, UNITS_BY_ID, ELITE_QUESTIONS_BY_ID);
       onSavePartnerSnapshot(snap);
       setPasteText('');
       setQuizActive(false);
@@ -144,19 +152,24 @@ export const PartnerView: React.FC<PartnerViewProps> = ({
     );
   };
 
-  const handleImportPkFile = async (files: FileList | null) => {
-    const f = files?.[0];
+  const handleImportPkFile = async (fileList: File[]) => {
+    const f = fileList[0];
     if (!f) return;
     setErrorMsg(null);
     try {
       const text = await f.text();
+      // Try structured JSON first so trailing JSON quotes/commas never pollute raw SHUMAI-PK extraction!
+      try {
+        const parsed = JSON.parse(text) as { pkCode?: string };
+        if (parsed && typeof parsed.pkCode === 'string' && parsed.pkCode.includes('SHUMAI-PK:')) {
+          handleParseCode(parsed.pkCode);
+          return;
+        }
+      } catch {
+        // Not JSON; fall through to raw text token parsing
+      }
       if (text.includes('SHUMAI-PK:')) {
         handleParseCode(text);
-        return;
-      }
-      const parsed = JSON.parse(text) as { pkCode?: string };
-      if (parsed.pkCode) {
-        handleParseCode(parsed.pkCode);
         return;
       }
       throw new Error('文件中未包含有效的 SHUMAI-PK 数据');
@@ -293,8 +306,9 @@ export const PartnerView: React.FC<PartnerViewProps> = ({
                 accept="*/*,.json,application/json,text/plain"
                 hidden
                 onChange={(e) => {
-                  handleImportPkFile(e.target.files);
+                  const picked = Array.from(e.target.files || []);
                   e.target.value = '';
+                  void handleImportPkFile(picked);
                 }}
               />
             </label>
@@ -472,6 +486,13 @@ export const PartnerView: React.FC<PartnerViewProps> = ({
           还没有同步搭子的进度。复制上方口令微信发给搭子，再把搭子的 <code>SHUMAI-PK:...</code> 粘贴进来，即可开启双人五科对比与 15 题错题互测！
         </div>
       )}
+
+      <DesktopInstallerCard
+        canInstallPwa={canInstallPwa}
+        isStandalone={isStandalone}
+        onPromptInstall={onPromptInstall}
+        compact
+      />
     </section>
   );
 };

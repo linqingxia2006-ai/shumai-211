@@ -260,7 +260,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
               <Clock size={12} /> {activeUnit.minutes} 分钟微单元
             </span>
           </div>
-          <h1 className="unit-title">{activeUnit.title}</h1>
+          <h1 className="unit-title">
+            <MathText text={activeUnit.title} inline />
+          </h1>
           <div className="score-tip-bar">
             <Target size={16} />
             <MathText text={activeUnit.targetScoreTip} inline />
@@ -720,7 +722,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
                   onClick={() => openUnit(u.id)}
                 >
                   <span style={{ color: s.accentColor, fontWeight: 700 }}>[{s.shortName}]</span>
-                  <span>{u.title.slice(0, 14)}{u.title.length > 14 ? '…' : ''}</span>
+                  <span className="rec-chip-title">
+                    <MathText text={u.title} inline />
+                  </span>
                   {isDue && <span className="due-dot">到期</span>}
                 </button>
               );
@@ -854,7 +858,9 @@ export const StudyRoomView: React.FC<StudyRoomViewProps> = ({
                 </span>
               </div>
 
-              <h3 className="unit-card-title">{unit.title}</h3>
+              <h3 className="unit-card-title">
+                <MathText text={unit.title} inline />
+              </h3>
               <div className="unit-card-chapter">{unit.chapter}</div>
 
               <div className="unit-card-foot">

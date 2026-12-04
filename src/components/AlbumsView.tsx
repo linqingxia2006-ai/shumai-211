@@ -79,14 +79,14 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     [albums],
   );
 
-  const handleUploadPhotos = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+  const handleUploadPhotos = async (fileList: File[]) => {
+    if (fileList.length === 0) return;
     setUploading(true);
     setNotice(null);
     try {
       const additions: AlbumPhotoMeta[] = [];
       const newMap: Record<string, string> = {};
-      for (const file of Array.from(files)) {
+      for (const file of fileList) {
         const { dataUrl, width, height } = await compressImageFile(file, 1500, 0.78);
         const id = `alb_${owner}_${subject}_${grade}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         await saveImageToDb(id, dataUrl);
@@ -117,8 +117,10 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
 
   const confirmDeletePhoto = async () => {
     if (!pendingDelete) return;
-    await deleteImageFromDb(pendingDelete.id);
-    onChangeAlbums(albums.filter((a) => a.id !== pendingDelete.id));
+    const delId = pendingDelete.id;
+    await deleteImageFromDb(delId);
+    onChangeAlbums(albums.filter((a) => a.id !== delId));
+    if (lightboxPhoto?.meta.id === delId) setLightboxPhoto(null);
     setPendingDelete(null);
     setNotice('已从相册与离线存储中永久删除该照片。');
   };
@@ -159,8 +161,8 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     );
   };
 
-  const handleImportPartnerBundle = async (files: FileList | null) => {
-    const f = files?.[0];
+  const handleImportPartnerBundle = async (fileList: File[]) => {
+    const f = fileList[0];
     if (!f) return;
     try {
       const text = await f.text();
@@ -283,8 +285,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
               capture="environment"
               hidden
               onChange={(e) => {
-                handleUploadPhotos(e.target.files);
+                const picked = Array.from(e.target.files || []);
                 e.target.value = '';
+                void handleUploadPhotos(picked);
               }}
             />
           </label>
@@ -297,8 +300,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
               multiple
               hidden
               onChange={(e) => {
-                handleUploadPhotos(e.target.files);
+                const picked = Array.from(e.target.files || []);
                 e.target.value = '';
+                void handleUploadPhotos(picked);
               }}
             />
           </label>
@@ -327,8 +331,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
               accept="*/*,.json,application/json,text/plain"
               hidden
               onChange={(e) => {
-                handleImportPartnerBundle(e.target.files);
+                const picked = Array.from(e.target.files || []);
                 e.target.value = '';
+                void handleImportPartnerBundle(picked);
               }}
             />
           </label>

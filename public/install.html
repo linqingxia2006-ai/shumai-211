@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>数脉冲211 · 一键全屏装到桌面（iPad / 安卓搭子通用）</title>
+    <meta name="theme-color" content="#1E6B52" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="数脉冲211" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+    <style>
+      :root {
+        --bg: #faf7f1;
+        --card: #ffffff;
+        --subtle: #f2ece0;
+        --ink: #1e2421;
+        --muted: #55615a;
+        --border: #e4dccb;
+        --accent: #1e6b52;
+        --accent-hover: #175440;
+        --accent-soft: rgba(30, 107, 82, 0.11);
+        --warm: #b85c28;
+        --warm-soft: rgba(184, 92, 40, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #151716;
+          --card: #1d211f;
+          --subtle: #252a27;
+          --ink: #ece7df;
+          --muted: #b4bdb6;
+          --border: #313833;
+          --accent: #55b38e;
+          --accent-hover: #6ac4a0;
+          --accent-soft: rgba(85, 179, 142, 0.15);
+          --warm: #e09255;
+          --warm-soft: rgba(224, 146, 85, 0.16);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .wechat-banner {
+        display: none;
+        background: var(--warm);
+        color: #fff;
+        padding: 14px 16px;
+        border-radius: 14px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .wechat-banner.show {
+        display: block;
+      }
+      .hero {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 22px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .app-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: 21px;
+        line-height: 1.3;
+      }
+      .sub {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+      .pill-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pill {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .pill.warm {
+        background: var(--warm-soft);
+        color: var(--warm);
+      }
+      .cta-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 14px 18px;
+        border-radius: 12px;
+        border: none;
+        font-size: 15.5px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.1s, opacity 0.15s;
+      }
+      .btn:active {
+        transform: scale(0.99);
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-warm {
+        background: var(--warm);
+        color: #fff;
+      }
+      .btn-outline {
+        background: var(--subtle);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 16.5px;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 680px) {
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+      }
+      .step-box {
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13.5px;
+      }
+      .step-box ol {
+        margin: 8px 0 0;
+        padding-left: 18px;
+      }
+      .step-box li {
+        margin-bottom: 6px;
+      }
+      .partner-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .qr-box {
+        background: #fff;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        width: 156px;
+        height: 156px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qr-box img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .partner-info {
+        flex: 1;
+        min-width: 220px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .status-toast {
+        display: none;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .status-toast.show {
+        display: block;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .device-tag {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div id="wechatBanner" class="wechat-banner">
+        ↗️ 检测到当前在微信 / QQ 内置浏览器打开！请点右上角「···」选择「在 Safari / 默认浏览器中打开」，再点下方按钮即可一键生成桌面全屏 App 图标！
+      </div>
+
+      <section class="hero">
+        <div class="brand-row">
+          <img src="./icons/icon-180.png" alt="数脉冲211" class="app-icon" />
+          <div>
+            <h1>数脉冲211 · 桌面全屏一键安装器</h1>
+            <p class="sub">
+              安装后以独立全屏 App 形态运行（隐藏浏览器地址栏与标签栏，支持断网 100% 离线复习，iPad 与安卓搭子双端互通）
+            </p>
+          </div>
+        </div>
+
+        <div class="pill-list">
+          <span class="pill">无浏览器地址栏 · 真全屏</span>
+          <span class="pill">断网 / 飞行模式 100% 离线</span>
+          <span class="pill warm">135 微单元 · 630+ 名校题 · 3500+ 词库</span>
+          <span id="deviceTag" class="device-tag">正在识别当前设备…</span>
+        </div>
+
+        <div id="statusToast" class="status-toast"></div>
+
+        <div id="primaryCtaArea" class="cta-stack">
+          <!-- Dynamically customized for iPadOS / Android / Desktop / Standalone -->
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>发给学习搭子一起全屏用（扫码或微信发链接）</h2>
+        <div class="partner-row">
+          <div class="qr-box">
+            <img src="./install/install-qr.svg" alt="扫码安装数脉冲211全屏桌面版" />
+          </div>
+          <div class="partner-info">
+            <div class="muted">
+              让学习搭子直接用安卓平板（或 iPad）相机 / 浏览器扫描左侧二维码，或在微信点开链接后选「在默认浏览器打开」，即可 1 秒把「数脉冲211」作为独立全屏 App 装到桌面，并支持微信 PK 口令互通与双人独立相册！
+            </div>
+            <button type="button" id="copyInviteBtn" class="btn btn-primary">
+              一键复制「搭子全屏安装邀请文案」发微信
+            </button>
+            <button type="button" id="nativeShareBtn" class="btn btn-outline">
+              调用系统分享发给搭子
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>双平台全屏上桌面极简说明</h2>
+        <div class="two-col">
+          <div class="step-box">
+            <strong>iPad / iPhone（两种真全屏方式任选）</strong>
+            <ol>
+              <li>
+                <b>方式 A（一键安装器）</b>：点上方「下载 iPad 全屏桌面安装器」→ 点「允许」→ 打开系统「设置」顶部「已下载描述文件」→ 点「安装」→ 桌面直接出现全屏 App 图标！
+              </li>
+              <li>
+                <b>方式 B（Safari 零进设置）</b>：在 Safari 点右上角「分享」箭头 →「添加到主屏幕」→「添加」，从桌面图标打开同样隐藏地址栏全屏离线运行。
+              </li>
+            </ol>
+          </div>
+          <div class="step-box">
+            <strong>安卓平板（搭子：华为 / 小米 / 三星 / 荣耀 / 联想）</strong>
+            <ol>
+              <li>
+                <b>推荐 Chrome / Edge 浏览器</b>：打开本页点击「一键安装到安卓平板桌面」，弹出系统安装窗点「安装」即生成全屏独立 WebAPK 应用！
+              </li>
+              <li>
+                <b>华为 / 小米自带浏览器</b>：点底栏或右上角「⋮ / ≡」→「添加到桌面 / 添加到主屏幕」→ 若提示「创建桌面快捷方式权限」请点「允许」，启动自动全屏。
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        var APP_URL = 'https://linqingxia2006-ai.github.io/shumai-211/';
+        var INSTALL_URL = 'https://linqingxia2006-ai.github.io/shumai-211/install.html';
+        var ua = navigator.userAgent || '';
+        var isWeChatOrQQ = /MicroMessenger|QQ\/|DingTalk|Weibo/i.test(ua);
+        var isIPad =
+          /iPad/i.test(ua) ||
+          (/Macintosh/i.test(ua) && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1);
+        var isIOS = isIPad || /iPhone|iPod/i.test(ua);
+        var isAndroid = /Android/i.test(ua);
+        var isStandalone =
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          navigator.standalone === true;
+
+        var deferredPrompt = null;
+        var toastEl = document.getElementById('statusToast');
+        var ctaEl = document.getElementById('primaryCtaArea');
+        var deviceTagEl = document.getElementById('deviceTag');
+        var wechatBanner = document.getElementById('wechatBanner');
+
+        if (isWeChatOrQQ) {
+          wechatBanner.classList.add('show');
+        }
+
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+        }
+
+        if (isStandalone) {
+          deviceTagEl.textContent = '已运行于独立全屏桌面模式';
+        } else if (isIPad) {
+          deviceTagEl.textContent = '已识别：iPad (iPadOS)';
+        } else if (isIOS) {
+          deviceTagEl.textContent = '已识别：iPhone (iOS)';
+        } else if (isAndroid) {
+          deviceTagEl.textContent = '已识别：安卓平板 / 手机';
+        } else {
+          deviceTagEl.textContent = '已识别：桌面浏览器';
+        }
+
+        // Register SW immediately so Android beforeinstallprompt activates and offline bundle precaches
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        }
+
+        function renderCtas() {
+          ctaEl.innerHTML = '';
+
+          if (isStandalone) {
+            ctaEl.innerHTML =
+              '<a class="btn btn-primary" href="./">已进入全屏桌面 App · 立即开始复习 →</a>';
+            return;
+          }
+
+          if (isIOS) {
+            var dl = document.createElement('a');
+            dl.className = 'btn btn-primary';
+            dl.href = './install/shumai-211-ipad.mobileconfig';
+            dl.textContent = '① 点一下下载 iPad 全屏桌面安装器（.mobileconfig）';
+            dl.addEventListener('click', function () {
+              showToast(
+                '已触发安装器下载！弹出提示点「允许」，随后打开系统「设置 → 已下载描述文件 → 安装」，桌面就会出现无地址栏全屏 App 图标！'
+              );
+            });
+            ctaEl.appendChild(dl);
+
+            var openApp = document.createElement('a');
+            openApp.className = 'btn btn-outline';
+            openApp.href = './';
+            openApp.textContent = '先进入工作室主页（也可以用 Safari「分享 → 添加到主屏幕」）';
+            ctaEl.appendChild(openApp);
+            return;
+          }
+
+          // Android or Desktop
+          var installBtn = document.createElement('button');
+          installBtn.type = 'button';
+          installBtn.className = 'btn btn-primary';
+          installBtn.textContent = deferredPrompt
+            ? '① 点一下立即安装到桌面（真全屏独立 App）'
+            : isAndroid
+              ? '① 点一下安装到安卓平板桌面（全屏独立 App）'
+              : '① 安装到电脑桌面（全屏独立窗口）';
+
+          installBtn.addEventListener('click', function () {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              deferredPrompt.userChoice.then(function (choice) {
+                if (choice && choice.outcome === 'accepted') {
+                  showToast('正在安装到桌面！请稍候 3~5 秒，返回桌面点「数脉冲211」图标即可全屏离线运行！');
+                } else {
+                  showToast('已取消安装，随时可以再次点击上方按钮安装。');
+                }
+                deferredPrompt = null;
+                renderCtas();
+              });
+            } else if (isWeChatOrQQ) {
+              showToast('微信/QQ 内置浏览器不允许直接安装桌面应用，请先点右上角「···」选「用默认浏览器打开」！');
+            } else if (isAndroid) {
+              showToast(
+                '当前浏览器未开放自动弹窗：请点浏览器右上角或底栏「⋮ / ≡」→ 选「安装应用」或「添加到主屏幕」（华为/小米请允许桌面快捷方式权限）；若用 Chrome / Edge 浏览器可支持 1 秒弹窗一键安装！'
+              );
+            } else {
+              showToast('可点击浏览器地址栏右侧的「安装图标（电脑带向下箭头）」将数脉冲211安装为独立全屏窗口应用！');
+            }
+          });
+          ctaEl.appendChild(installBtn);
+
+          var openMain = document.createElement('a');
+          openMain.className = 'btn btn-outline';
+          openMain.href = './';
+          openMain.textContent = '直接打开数脉复习工作室主页 →';
+          ctaEl.appendChild(openMain);
+        }
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          renderCtas();
+          showToast('当前浏览器已就绪！点上方绿色按钮即可 1 秒把「数脉冲211」以全屏独立 App 装到桌面！');
+        });
+
+        window.addEventListener('appinstalled', function () {
+          deferredPrompt = null;
+          showToast('安装完成！现在返回桌面点击「数脉冲211」图标即可全屏离线使用！');
+          renderCtas();
+        });
+
+        renderCtas();
+
+        var inviteText =
+          '【数脉冲211 · 五科全屏离线复习App】\n' +
+          '覆盖必修一~选择性必修三（135微单元+630+跨省名校题+3500+词库+英语零基础语法+化学工艺流程+生物必背+物理6大仿真），支持双人微信PK口令与独立分科相册！\n' +
+          '👉 一键全屏装到桌面（iPad / 安卓平板通用）：' +
+          INSTALL_URL +
+          '\n（微信里点开后，请点右上角「···」选「用Safari/默认浏览器打开」再点一键安装！）';
+
+        document.getElementById('copyInviteBtn').addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(inviteText)
+              .then(function () {
+                showToast('已复制搭子全屏安装邀请文案！直接粘贴到微信发给搭子即可！');
+              })
+              .catch(function () {
+                window.prompt('长按全选复制发给搭子：', inviteText);
+              });
+          } else {
+            window.prompt('长按全选复制发给搭子：', inviteText);
+          }
+        });
+
+        document.getElementById('nativeShareBtn').addEventListener('click', function () {
+          if (navigator.share) {
+            navigator
+              .share({
+                title: '数脉冲211 · 全屏离线复习工作室安装器',
+                text: inviteText,
+                url: INSTALL_URL,
+              })
+              .catch(function () {});
+          } else {
+            document.getElementById('copyInviteBtn').click();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

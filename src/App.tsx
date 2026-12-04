@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Atom,
+  Award,
   BookOpenCheck,
   Brain,
   Download,
@@ -10,6 +11,7 @@ import {
   Moon,
   PenTool,
   Settings,
+  Sparkles,
   Sun,
   Users,
   Wifi,
@@ -30,6 +32,7 @@ import {
   type StudyProfile,
   type TabId,
   type ThemeMode,
+  type VocabMastery,
 } from './types';
 import { ALL_UNITS, UNITS_BY_ID } from './data/curriculum';
 import { addDays, getTodayStr } from './utils/date';
@@ -46,6 +49,8 @@ import {
 } from './utils/storage';
 import { deleteImageFromDb } from './utils/mediaDb';
 import { StudyRoomView } from './components/StudyRoomView';
+import { EliteDrillView } from './components/EliteDrillView';
+import { SubjectBoostView } from './components/SubjectBoostView';
 import { PhysicsLabView } from './components/PhysicsLabView';
 import { Math60DiagView } from './components/Math60DiagView';
 import { MistakesView } from './components/MistakesView';
@@ -64,6 +69,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'study', label: '五科微单元精学', shortLabel: '精学室', icon: BookOpenCheck },
+  { id: 'elite', label: '全国名校刷题营', shortLabel: '名校题', icon: Award },
+  { id: 'boost', label: '英化生数理急救', shortLabel: '急救站', icon: Sparkles },
   { id: 'physics', label: '物理6大仿真实验', shortLabel: '物理仿真', icon: Atom },
   { id: 'math60', label: '数学60考点热力图', shortLabel: '60考点', icon: Grid3x3 },
   { id: 'mistakes', label: '艾宾浩斯错题本', shortLabel: '错题本', icon: Brain },
@@ -238,9 +245,13 @@ export default function App() {
 
   const handlePromptInstall = async () => {
     if (!deferredInstall) return;
-    await deferredInstall.prompt();
-    const choice = await deferredInstall.userChoice;
-    if (choice.outcome === 'accepted') {
+    try {
+      await deferredInstall.prompt();
+      const choice = await deferredInstall.userChoice;
+      if (choice.outcome === 'accepted') {
+        setDeferredInstall(null);
+      }
+    } catch {
       setDeferredInstall(null);
     }
   };
@@ -272,17 +283,26 @@ export default function App() {
   const handleToggleMastered = (unitId: string) => {
     updateActiveProfile((p) => {
       const cur = p.unitProgress[unitId];
-      const nextMastered = !cur?.manualMastered;
+      const wasMastered =
+        Boolean(cur?.manualMastered) ||
+        Boolean(cur && cur.reviewCount >= 3 && cur.bestAccuracy >= 80);
+      const nextMastered = !wasMastered;
       return {
         ...p,
         unitProgress: {
           ...p.unitProgress,
           [unitId]: {
             unitId,
-            reviewCount: Math.max(cur?.reviewCount || 0, nextMastered ? 3 : 1),
+            reviewCount: nextMastered
+              ? Math.max(cur?.reviewCount || 0, 3)
+              : Math.min(cur?.reviewCount || 1, 2),
             lastReviewedDate: cur?.lastReviewedDate || todayStr,
-            nextReviewDate: cur?.nextReviewDate || addDays(todayStr, p.reviewCycleDays),
-            bestAccuracy: Math.max(cur?.bestAccuracy || 0, nextMastered ? 90 : 0),
+            nextReviewDate: nextMastered
+              ? cur?.nextReviewDate || addDays(todayStr, 14)
+              : addDays(todayStr, p.reviewCycleDays),
+            bestAccuracy: nextMastered
+              ? Math.max(cur?.bestAccuracy || 0, 90)
+              : cur?.bestAccuracy || 0,
             lastAccuracy: cur?.lastAccuracy || 85,
             attempts: Math.max(cur?.attempts || 0, 1),
             manualMastered: nextMastered,
@@ -337,15 +357,26 @@ export default function App() {
   };
 
   const handleDeleteMistake = (id: string) => {
-    updateActiveProfile((p) => {
-      const target = p.mistakes.find((m) => m.id === id);
-      if (target?.photoId && target.photoId.startsWith('mistake_')) {
-        void deleteImageFromDb(target.photoId);
-      }
-      return {
-        ...p,
-        mistakes: p.mistakes.filter((m) => m.id !== id),
+    setRootState((prev) => {
+      const active = prev.profiles[prev.activeProfile];
+      const target = active.mistakes.find((m) => m.id === id);
+      const nextMistakes = active.mistakes.filter((m) => m.id !== id);
+      const nextProfiles = {
+        ...prev.profiles,
+        [prev.activeProfile]: { ...active, mistakes: nextMistakes },
       };
+      if (target?.photoId) {
+        const stillUsed =
+          Object.values(nextProfiles).some(
+            (pr) =>
+              pr.mistakes.some((m) => m.photoId === target.photoId) ||
+              pr.exams.some((ex) => ex.photoIds.includes(target.photoId!)),
+          ) || prev.albums.some((a) => a.id === target.photoId);
+        if (!stillUsed) {
+          void deleteImageFromDb(target.photoId);
+        }
+      }
+      return { ...prev, profiles: nextProfiles };
     });
   };
 
@@ -362,17 +393,28 @@ export default function App() {
   };
 
   const handleDeleteExam = (examId: string) => {
-    updateActiveProfile((p) => {
-      const target = p.exams.find((e) => e.id === examId);
-      if (target?.photoIds?.length) {
-        target.photoIds.forEach((pid) => {
-          void deleteImageFromDb(pid);
-        });
-      }
-      return {
-        ...p,
-        exams: p.exams.filter((e) => e.id !== examId),
+    setRootState((prev) => {
+      const active = prev.profiles[prev.activeProfile];
+      const target = active.exams.find((e) => e.id === examId);
+      const nextExams = active.exams.filter((e) => e.id !== examId);
+      const nextProfiles = {
+        ...prev.profiles,
+        [prev.activeProfile]: { ...active, exams: nextExams },
       };
+      if (target?.photoIds?.length) {
+        for (const pid of target.photoIds) {
+          const stillUsed =
+            Object.values(nextProfiles).some(
+              (pr) =>
+                pr.mistakes.some((m) => m.photoId === pid) ||
+                pr.exams.some((ex) => ex.photoIds.includes(pid)),
+            ) || prev.albums.some((a) => a.id === pid);
+          if (!stillUsed) {
+            void deleteImageFromDb(pid);
+          }
+        }
+      }
+      return { ...prev, profiles: nextProfiles };
     });
   };
 
@@ -396,11 +438,19 @@ export default function App() {
     [profile.mistakes, todayStr],
   );
 
-  // Scratchpad docks on the right on landscape screens in Study & Mistakes views (and Drawer elsewhere)
+  // Scratchpad docks on the right on landscape screens in Study, Elite Drill & Mistakes views
   const shouldDockScratchpad =
     scratchpadOpen &&
     isLandscapeDockable &&
-    (activeTab === 'study' || activeTab === 'mistakes');
+    (activeTab === 'study' || activeTab === 'elite' || activeTab === 'mistakes');
+
+  const handleQuickDesktopInstall = () => {
+    if (deferredInstall) {
+      handlePromptInstall();
+    } else {
+      setActiveTab('settings');
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -439,10 +489,10 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          {deferredInstall && (
-            <button type="button" className="install-pill-btn" onClick={handlePromptInstall}>
+          {!isStandalone && (
+            <button type="button" className="install-pill-btn" onClick={handleQuickDesktopInstall}>
               <Download size={15} />
-              <span>装到桌面</span>
+              <span>{deferredInstall ? '一键装到桌面' : '全屏装到桌面'}</span>
             </button>
           )}
 
@@ -489,8 +539,12 @@ export default function App() {
           <strong>数脉 V2.1 · 冲211</strong>
         </div>
         <div className="mobile-top-actions">
-          {deferredInstall && (
-            <button type="button" className="btn-primary compact-btn" onClick={handlePromptInstall}>
+          {!isStandalone && (
+            <button
+              type="button"
+              className="btn-primary compact-btn"
+              onClick={handleQuickDesktopInstall}
+            >
               <Download size={13} /> 装到桌面
             </button>
           )}
@@ -533,6 +587,65 @@ export default function App() {
               onAddMistake={handleAddMistake}
               onToggleScratchpad={handleToggleScratchpad}
               scratchpadOpen={scratchpadOpen}
+            />
+          )}
+
+          {activeTab === 'elite' && (
+            <EliteDrillView
+              profile={profile}
+              todayStr={todayStr}
+              onRecordEliteResult={(questionId, correct) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  eliteQuestionDone: {
+                    ...(p.eliteQuestionDone || {}),
+                    [questionId]: { correct, date: todayStr },
+                  },
+                }))
+              }
+              onAddMistake={handleAddMistake}
+              onJumpToUnit={handleJumpToUnit}
+              onToggleScratchpad={handleToggleScratchpad}
+              scratchpadOpen={scratchpadOpen}
+            />
+          )}
+
+          {activeTab === 'boost' && (
+            <SubjectBoostView
+              profile={profile}
+              onSetVocabMastery={(word: string, status: VocabMastery) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  vocabMastery: { ...(p.vocabMastery || {}), [word]: status },
+                }))
+              }
+              onToggleGrammarStage={(lessonId: string) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  grammarStageDone: {
+                    ...(p.grammarStageDone || {}),
+                    [lessonId]: !(p.grammarStageDone || {})[lessonId],
+                  },
+                }))
+              }
+              onToggleBioMemo={(id: string) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  bioMemoDone: {
+                    ...(p.bioMemoDone || {}),
+                    [id]: !(p.bioMemoDone || {})[id],
+                  },
+                }))
+              }
+              onToggleChemAtlas={(id: string) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  chemAtlasDone: {
+                    ...(p.chemAtlasDone || {}),
+                    [id]: !(p.chemAtlasDone || {})[id],
+                  },
+                }))
+              }
             />
           )}
 
@@ -581,6 +694,9 @@ export default function App() {
               activeProfile={rootState.activeProfile}
               profiles={rootState.profiles}
               todayStr={todayStr}
+              canInstallPwa={!!deferredInstall}
+              isStandalone={isStandalone}
+              onPromptInstall={handlePromptInstall}
               onSwitchProfile={(slot: ProfileSlot) =>
                 setRootState((prev) => ({ ...prev, activeProfile: slot }))
               }

@@ -47,6 +47,8 @@ const PEN_COLORS_DARK = [
   { id: 'jade', label: '重点绿', hex: '#63C29F' },
 ];
 
+let persistedStrokes: Stroke[] = [];
+
 export const Scratchpad: React.FC<ScratchpadProps> = ({
   theme,
   mode,
@@ -55,7 +57,7 @@ export const Scratchpad: React.FC<ScratchpadProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const strokesRef = useRef<Stroke[]>([]);
+  const strokesRef = useRef<Stroke[]>(persistedStrokes);
   const activeStrokeRef = useRef<Stroke | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
 
@@ -65,7 +67,7 @@ export const Scratchpad: React.FC<ScratchpadProps> = ({
   const [isEraser, setIsEraser] = useState(false);
   const [penOnly, setPenOnly] = useState(false);
   const [paperStyle, setPaperStyle] = useState<PaperStyle>('grid');
-  const [strokeCount, setStrokeCount] = useState(0);
+  const [strokeCount, setStrokeCount] = useState(persistedStrokes.length);
   const [lastPointerHint, setLastPointerHint] = useState<string>('支持 Apple Pencil / M-Pencil / 灵感笔 / S-Pen');
 
   const drawBackground = useCallback(
@@ -209,7 +211,11 @@ export const Scratchpad: React.FC<ScratchpadProps> = ({
       return;
     }
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some Android browsers may throw if pointer is synthetic or canceled
+    }
     activePointerIdRef.current = e.pointerId;
 
     if (e.pointerType === 'pen') {
@@ -258,6 +264,7 @@ export const Scratchpad: React.FC<ScratchpadProps> = ({
     e.preventDefault();
     if (activeStrokeRef.current) {
       strokesRef.current = [...strokesRef.current, activeStrokeRef.current];
+      persistedStrokes = strokesRef.current;
       activeStrokeRef.current = null;
       setStrokeCount(strokesRef.current.length);
     }
@@ -273,12 +280,14 @@ export const Scratchpad: React.FC<ScratchpadProps> = ({
   const handleUndo = () => {
     if (strokesRef.current.length === 0) return;
     strokesRef.current = strokesRef.current.slice(0, -1);
+    persistedStrokes = strokesRef.current;
     setStrokeCount(strokesRef.current.length);
     redrawAll();
   };
 
   const handleClear = () => {
     strokesRef.current = [];
+    persistedStrokes = [];
     activeStrokeRef.current = null;
     setStrokeCount(0);
     redrawAll();
