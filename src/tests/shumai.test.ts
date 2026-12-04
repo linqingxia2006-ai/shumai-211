@@ -397,10 +397,11 @@ describe('英语词库/零基础语法/写作升格 + 化学工艺/化合物 + �
     expect(MATH_PHY_RESCUE_ITEMS.length).toBeGreaterThanOrEqual(20);
   });
 
-  it('iPad 全屏 WebClip (.mobileconfig)、通用安装引导页 (install.html) 与离线二维码 (install-qr.svg) 完整有效', () => {
+  it('iPad 全屏 WebClip (.mobileconfig)、SW MIME 改写、通用安装引导页 (install.html) 与离线二维码完整有效', () => {
     const profilePath = path.resolve(process.cwd(), 'public/install/shumai-211-ipad.mobileconfig');
     const installHtmlPath = path.resolve(process.cwd(), 'public/install.html');
     const qrSvgPath = path.resolve(process.cwd(), 'public/install/install-qr.svg');
+    const viteConfigPath = path.resolve(process.cwd(), 'vite.config.ts');
 
     const profileXml = fs.readFileSync(profilePath, 'utf-8');
     expect(profileXml).toContain('com.apple.webClip.managed');
@@ -409,10 +410,17 @@ describe('英语词库/零基础语法/写作升格 + 化学工艺/化合物 + �
     expect(profileXml).toContain('https://linqingxia2006-ai.github.io/shumai-211/');
     expect(profileXml).toContain('<key>Icon</key>');
 
+    const viteConfig = fs.readFileSync(viteConfigPath, 'utf-8');
+    expect(viteConfig).toContain('application/x-apple-aspen-config');
+    expect(viteConfig).toContain('mobileconfig');
+
     const installHtml = fs.readFileSync(installHtmlPath, 'utf-8');
     expect(installHtml).toContain('beforeinstallprompt');
     expect(installHtml).toContain('shumai-211-ipad.mobileconfig');
     expect(installHtml).toContain('install-qr.svg');
+    expect(installHtml).toContain("window.location.replace('./')");
+    expect(installHtml).toContain('isNonSafariIOS');
+    expect(installHtml).toContain('waitForSwController');
 
     const qrSvg = fs.readFileSync(qrSvgPath, 'utf-8');
     expect(qrSvg).toContain('<svg');

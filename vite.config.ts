@@ -62,7 +62,7 @@ function shumaiServiceWorkerPlugin(): Plugin {
           if (entry.isDirectory()) {
             walk(full, rel);
           } else if (
-            /\.(js|css|woff2|png|svg|webmanifest)$/i.test(entry.name) &&
+            /\.(js|css|woff2|png|svg|webmanifest|mobileconfig)$/i.test(entry.name) &&
             entry.name !== 'sw.js'
           ) {
             precachePaths.add(`./${rel}`);
@@ -118,8 +118,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept Apple .mobileconfig profile downloads (let iOS/iPadOS Safari handle directly!)
+  // Rewrite Apple .mobileconfig MIME to application/x-apple-aspen-config so iPadOS/iOS Safari
+  // triggers the native configuration profile dialog instead of GitHub Pages' application/octet-stream.
   if (url.pathname.endsWith('.mobileconfig')) {
+    event.respondWith(
+      (async () => {
+        try {
+          const cached = await caches.match('./install/shumai-211-ipad.mobileconfig');
+          const source = cached || (await fetch(request, { cache: 'no-store' }));
+          if (!source || !source.ok) {
+            return source || fetch(request);
+          }
+          const body = await source.arrayBuffer();
+          const filename = url.pathname.split('/').pop() || 'shumai-211-ipad.mobileconfig';
+          return new Response(body, {
+            status: 200,
+            statusText: 'OK',
+            headers: {
+              'Content-Type': 'application/x-apple-aspen-config',
+              'Content-Disposition': 'attachment; filename="' + filename + '"',
+              'Cache-Control': 'no-store',
+            },
+          });
+        } catch {
+          return fetch(request);
+        }
+      })()
+    );
     return;
   }
 
