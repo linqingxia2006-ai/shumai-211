@@ -1,0 +1,47 @@
+{
+  "name": "数脉 V2.1 · 高一五科冲211全屏复习工作室",
+  "short_name": "数脉冲211",
+  "description": "湖北五科冲刺211全屏离线复习App：135量化微单元（必修~选必三）、630+全国名校题库、6300+英语词库与零基础语法急救、化学工艺流程与化合物图谱、生物必背与物理6大仿真、双人PK与分科相册。",
+  "id": "/shumai-211/",
+  "start_url": "/shumai-211/",
+  "scope": "/shumai-211/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FAF7F2",
+  "theme_color": "#1E6B52",
+  "lang": "zh-CN",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

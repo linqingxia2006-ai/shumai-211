@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>数脉冲211 · 全屏装到桌面安装器（iPad / 安卓搭子通用）</title>
+    <meta name="theme-color" content="#1E6B52" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="数脉冲211" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+    <script>
+      // If the user added install.html directly to iPad/Android Home Screen, jump straight into the fullscreen Study Studio!
+      (function () {
+        var standalone =
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true;
+        if (standalone && window.location.search.indexOf('stay=1') === -1) {
+          window.location.replace('./');
+        }
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #faf7f1;
+        --card: #ffffff;
+        --subtle: #f2ece0;
+        --ink: #1e2421;
+        --muted: #55615a;
+        --border: #e4dccb;
+        --accent: #1e6b52;
+        --accent-hover: #175440;
+        --accent-soft: rgba(30, 107, 82, 0.11);
+        --warm: #b85c28;
+        --warm-soft: rgba(184, 92, 40, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #151716;
+          --card: #1d211f;
+          --subtle: #252a27;
+          --ink: #ece7df;
+          --muted: #b4bdb6;
+          --border: #313833;
+          --accent: #55b38e;
+          --accent-hover: #6ac4a0;
+          --accent-soft: rgba(85, 179, 142, 0.15);
+          --warm: #e09255;
+          --warm-soft: rgba(224, 146, 85, 0.16);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .alert-banner {
+        display: none;
+        background: var(--warm);
+        color: #fff;
+        padding: 14px 16px;
+        border-radius: 14px;
+        font-weight: 600;
+        font-size: 14px;
+        gap: 10px;
+        flex-direction: column;
+      }
+      .alert-banner.show {
+        display: flex;
+      }
+      .alert-banner .btn-light {
+        background: #fff;
+        color: #8b3d12;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+      }
+      .hero {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .app-icon {
+        width: 66px;
+        height: 66px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      .sub {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+      .pill-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pill {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .pill.warm {
+        background: var(--warm-soft);
+        color: var(--warm);
+      }
+      .device-tag {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .cta-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .method-card {
+        background: var(--subtle);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .method-card.recommended {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .method-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .method-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .safari-diagram {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .safari-bar-mock {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .safari-url-pill {
+        flex: 1;
+        text-align: center;
+        background: var(--card);
+        border-radius: 7px;
+        padding: 4px 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .share-highlight {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        box-shadow: 0 0 0 3px var(--accent-soft);
+        white-space: nowrap;
+      }
+      .steps-inline {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 620px) {
+        .steps-inline {
+          grid-template-columns: 1fr;
+        }
+      }
+      .step-chip {
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 13px;
+      }
+      .step-chip b {
+        color: var(--accent);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 13px 16px;
+        border-radius: 12px;
+        border: none;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.1s, opacity 0.15s;
+      }
+      .btn:active {
+        transform: scale(0.99);
+      }
+      .btn:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-warm {
+        background: var(--warm);
+        color: #fff;
+      }
+      .btn-outline {
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 16.5px;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 680px) {
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+      }
+      .step-box {
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13.5px;
+      }
+      .step-box ol {
+        margin: 8px 0 0;
+        padding-left: 18px;
+      }
+      .step-box li {
+        margin-bottom: 6px;
+      }
+      .partner-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .qr-box {
+        background: #fff;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        width: 156px;
+        height: 156px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qr-box img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .partner-info {
+        flex: 1;
+        min-width: 220px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .status-toast {
+        display: none;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        color: var(--ink);
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .status-toast.show {
+        display: block;
+      }
+      .status-toast.warn {
+        background: var(--warm-soft);
+        border-color: var(--warm);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .fallback-note {
+        background: var(--card);
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .fallback-note strong {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div id="browserBanner" class="alert-banner">
+        <div id="browserBannerText">
+          ⚠️ 检测到当前在内置/第三方浏览器打开！请复制网址并粘贴到系统自带的「Safari / 默认浏览器」打开，再装到桌面即可真全屏运行！
+        </div>
+        <button type="button" id="copyUrlForSafariBtn" class="btn-light">
+          一键复制网址 → 打开蓝色指南针「Safari 浏览器」粘贴访问
+        </button>
+      </div>
+
+      <section class="hero">
+        <div class="brand-row">
+          <img src="./icons/icon-180.png" alt="数脉冲211" class="app-icon" />
+          <div>
+            <h1>数脉冲211 · 桌面全屏安装器</h1>
+            <p class="sub">
+              装到桌面后即为无地址栏的独立全屏 App（非网页标签），支持断网 / 飞行模式 100% 离线复习，iPad 与安卓搭子双端互通
+            </p>
+          </div>
+        </div>
+
+        <div class="pill-list">
+          <span class="pill">无地址栏 · 真全屏 App</span>
+          <span class="pill">断网 100% 离线可用</span>
+          <span class="pill warm">135 微单元 · 634 名校题 · 6300+ 词库</span>
+          <span id="deviceTag" class="device-tag">正在识别当前设备…</span>
+        </div>
+
+        <div id="statusToast" class="status-toast"></div>
+
+        <div id="primaryCtaArea" class="cta-stack">
+          <!-- Dynamically customized for iPadOS / Android / Desktop / Standalone -->
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>发给学习搭子一起全屏用（安卓平板 / iPad 扫码即装）</h2>
+        <div class="partner-row">
+          <div class="qr-box">
+            <img src="./install/install-qr.svg" alt="扫码安装数脉冲211全屏桌面版" />
+          </div>
+          <div class="partner-info">
+            <div class="muted">
+              让学习搭子直接用安卓平板（华为 / 小米 / 三星 / 荣耀 / 联想）相机或浏览器扫描左侧二维码，或在微信点开链接后选「在默认浏览器打开」，即可把「数脉冲211」作为独立全屏 App 装到桌面，并支持微信 PK 口令互通与双人独立相册！
+            </div>
+            <button type="button" id="copyInviteBtn" class="btn btn-primary">
+              一键复制「搭子全屏安装邀请文案」发微信
+            </button>
+            <button type="button" id="nativeShareBtn" class="btn btn-outline">
+              调用系统分享发给搭子
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>双平台全屏上桌面速查</h2>
+        <div class="two-col">
+          <div class="step-box">
+            <strong>iPad / iPhone（两种真全屏方式，效果完全一致）</strong>
+            <ol>
+              <li>
+                <b>首选：Safari 5 秒免进设置（100% 必成）</b>：在蓝色指南针「Safari 浏览器」打开本页或主页 → 点右上角「分享 ⎋」→「添加到主屏幕」→ 确认开启「作为 Web App 打开」→「添加」，桌面立刻出现真全屏 App 图标！
+              </li>
+              <li>
+                <b>备用：描述文件安装器（.mobileconfig）</b>：在 Safari 点下方「下载全屏描述文件」→ 若弹出提示点「允许」，若只保存到下载项则点 Safari 右上角「↓ 下载箭头」或「文件 App → 下载项」点开它 → 去「设置 → 已下载描述文件 → 安装」。
+              </li>
+            </ol>
+          </div>
+          <div class="step-box">
+            <strong>安卓平板（搭子：华为 / 小米 / 三星 / 荣耀 / 联想）</strong>
+            <ol>
+              <li>
+                <b>推荐 Chrome / Edge 浏览器</b>：打开本页点「一键安装到安卓平板桌面」，弹出系统安装窗点「安装」即生成真全屏独立 WebAPK 应用！
+              </li>
+              <li>
+                <b>华为 / 小米自带浏览器</b>：点底栏或右上角「⋮ / ≡」→「添加到桌面 / 添加到主屏幕」→ 若提示「创建桌面快捷方式权限」请点「允许」，从桌面图标打开即自动真全屏。
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        var APP_URL = 'https://linqingxia2006-ai.github.io/shumai-211/';
+        var INSTALL_URL = 'https://linqingxia2006-ai.github.io/shumai-211/install.html';
+        var PROFILE_URL = './install/shumai-211-ipad.mobileconfig';
+        var ua = navigator.userAgent || '';
+        var isWeChatOrQQ = /MicroMessenger|QQ\/|DingTalk|Weibo/i.test(ua);
+        var isIPad =
+          /iPad/i.test(ua) ||
+          (/Macintosh/i.test(ua) && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1);
+        var isIOS = isIPad || /iPhone|iPod/i.test(ua);
+        var isAndroid = /Android/i.test(ua);
+        var isNonSafariIOS =
+          isIOS &&
+          (/CriOS|EdgiOS|Edg\/|FxiOS|OPiOS|Quark|UCBrowser|baiduboxapp|MQQBrowser|MicroMessenger|QQ\/|DingTalk|Weibo|BiliApp|XiaoHongShu/i.test(
+            ua
+          ) ||
+            !/Safari/i.test(ua) ||
+            !/Version\//i.test(ua));
+        var isStandalone =
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          navigator.standalone === true;
+
+        var deferredPrompt = null;
+        var swRegPromise = null;
+        var toastEl = document.getElementById('statusToast');
+        var ctaEl = document.getElementById('primaryCtaArea');
+        var deviceTagEl = document.getElementById('deviceTag');
+        var browserBanner = document.getElementById('browserBanner');
+        var browserBannerText = document.getElementById('browserBannerText');
+
+        function showToast(msg, isWarn) {
+          toastEl.textContent = msg;
+          toastEl.classList.toggle('warn', Boolean(isWarn));
+          toastEl.classList.add('show');
+        }
+
+        function copyText(text, successMsg) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                showToast(successMsg, false);
+              })
+              .catch(function () {
+                window.prompt('长按全选复制：', text);
+              });
+          } else {
+            window.prompt('长按全选复制：', text);
+          }
+        }
+
+        if (isNonSafariIOS) {
+          browserBannerText.textContent =
+            '⚠️ 检测到你当前不是在 iPad 自带的「Safari 浏览器」中打开（可能在聊天App内置网页、微信/QQ、Chrome/夸克等）。苹果系统限制只有「Safari 浏览器」才能弹出描述文件「允许」或「添加到主屏幕」！请先点下面按钮复制网址，然后打开桌面蓝色指南针「Safari」粘贴打开。';
+          browserBanner.classList.add('show');
+        } else if (isWeChatOrQQ) {
+          browserBannerText.textContent =
+            '↗️ 检测到当前在微信 / QQ 内置浏览器打开！请点右上角「···」选择「在默认浏览器中打开」，再点下方按钮即可一键装到桌面全屏运行！';
+          browserBanner.classList.add('show');
+        }
+
+        document.getElementById('copyUrlForSafariBtn').addEventListener('click', function () {
+          copyText(
+            INSTALL_URL,
+            '已复制安装器网址！请切到 iPad 桌面点蓝色指南针「Safari 浏览器」，在顶部地址栏粘贴并打开！'
+          );
+        });
+
+        if (isStandalone) {
+          deviceTagEl.textContent = '已运行于独立全屏桌面模式';
+        } else if (isIPad) {
+          deviceTagEl.textContent = isNonSafariIOS ? 'iPad（非 Safari 内置页）' : '已识别：iPad Safari';
+        } else if (isIOS) {
+          deviceTagEl.textContent = isNonSafariIOS ? 'iPhone（非 Safari 内置页）' : '已识别：iPhone Safari';
+        } else if (isAndroid) {
+          deviceTagEl.textContent = '已识别：安卓平板 / 手机';
+        } else {
+          deviceTagEl.textContent = '已识别：桌面浏览器';
+        }
+
+        // Register Service Worker immediately so:
+        // 1) Offline bundle precaches
+        // 2) Android beforeinstallprompt activates
+        // 3) iPadOS .mobileconfig MIME is rewritten to application/x-apple-aspen-config
+        if ('serviceWorker' in navigator) {
+          swRegPromise = navigator.serviceWorker
+            .register('./sw.js', { scope: './' })
+            .then(function (reg) {
+              if (reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+              return reg;
+            })
+            .catch(function () {
+              return null;
+            });
+        }
+
+        function waitForSwController(timeoutMs) {
+          if (!('serviceWorker' in navigator)) return Promise.resolve(false);
+          if (navigator.serviceWorker.controller) return Promise.resolve(true);
+
+          return new Promise(function (resolve) {
+            var settled = false;
+            var done = function (val) {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+              resolve(val);
+            };
+            var onChange = function () {
+              if (navigator.serviceWorker.controller) done(true);
+            };
+            navigator.serviceWorker.addEventListener('controllerchange', onChange);
+            var timer = setTimeout(function () {
+              done(Boolean(navigator.serviceWorker.controller));
+            }, timeoutMs || 2800);
+
+            Promise.resolve(swRegPromise)
+              .then(function (reg) {
+                if (reg && reg.waiting) {
+                  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                return navigator.serviceWorker.ready;
+              })
+              .then(function (readyReg) {
+                if (readyReg && readyReg.waiting) {
+                  readyReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                if (navigator.serviceWorker.controller) done(true);
+              })
+              .catch(function () {
+                done(false);
+              });
+          });
+        }
+
+        function triggerIpadMobileconfig(btn) {
+          if (isNonSafariIOS) {
+            showToast(
+              '当前不是 Safari 浏览器，无法触发苹果「允许」弹窗！请点上方白色按钮复制网址，粘贴到蓝色指南针「Safari」中打开！',
+              true
+            );
+            return;
+          }
+          var origText = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = '正在准备苹果专用描述文件通道…';
+
+          waitForSwController(2800)
+            .then(function (hasController) {
+              var target = PROFILE_URL + '?install=' + Date.now();
+              if (hasController) {
+                showToast(
+                  '已通过专用通道发送 .mobileconfig！若弹窗出现请点「允许」→ 去系统「设置 → 已下载描述文件 → 安装」。若仅在右上角 ↓ 下载完成，请点开它（或在「文件 App → 下载项」点开）即可同样进入设置安装！',
+                  false
+                );
+              } else {
+                showToast(
+                  '正在下载 .mobileconfig（注：若你在 Safari 无痕模式，系统只会存到下载项）。下载后点右上角「↓」或「文件 → 下载项」点开它即可安装，或直接用上方【方式 A：Safari 分享 → 添加到主屏幕】5 秒搞定！',
+                  true
+                );
+              }
+              window.location.assign(target);
+            })
+            .finally(function () {
+              setTimeout(function () {
+                btn.disabled = false;
+                btn.textContent = origText;
+              }, 1200);
+            });
+        }
+
+        function renderCtas() {
+          ctaEl.innerHTML = '';
+
+          if (isStandalone) {
+            ctaEl.innerHTML =
+              '<a class="btn btn-primary" href="./">已进入全屏桌面 App · 立即开始复习 →</a>';
+            return;
+          }
+
+          if (isIOS) {
+            // Method A (Recommended #1 on iPadOS): Native Safari Add to Home Screen (Zero Settings, 100% Guaranteed Fullscreen)
+            var cardA = document.createElement('div');
+            cardA.className = 'method-card recommended';
+            cardA.innerHTML =
+              '<span class="method-badge">★ 强烈推荐 · 5 秒必成 · 不用进设置 · 100% 真全屏</span>' +
+              '<div class="method-title">方式 A：iPad Safari 原生装到桌面（最稳、和 App 完全一样无地址栏）</div>' +
+              '<div class="safari-diagram">' +
+              '  <div class="safari-bar-mock">' +
+              '    <span>◀ ▶</span>' +
+              '    <span class="safari-url-pill">linqingxia2006-ai.github.io/shumai-211</span>' +
+              '    <span class="share-highlight">⎋ 点这里（分享）</span>' +
+              '  </div>' +
+              '  <div class="steps-inline">' +
+              '    <div class="step-chip"><b>第 1 步</b>：确保在蓝色指南针「Safari」里打开，点顶部右上角「⎋ 分享」图标（方框带向上箭头）</div>' +
+              '    <div class="step-chip"><b>第 2 步</b>：在菜单里往下滑，点「＋ 添加到主屏幕」，确认「作为 Web App 打开」已开启</div>' +
+              '    <div class="step-chip"><b>第 3 步</b>：点右上角「添加」→ 回到桌面点「数脉冲211」图标，就是完全无地址栏的真全屏离线 App！</div>' +
+              '  </div>' +
+              '</div>' +
+              '<a class="btn btn-primary" href="./">打开工作室主页（在主页或本页点右上角 ⎋ 都能直接装到桌面）→</a>';
+            ctaEl.appendChild(cardA);
+
+            // Method B: .mobileconfig WebClip via SW MIME-rewriting + Files app fallback
+            var cardB = document.createElement('div');
+            cardB.className = 'method-card';
+            cardB.innerHTML =
+              '<span class="method-badge" style="color: var(--muted)">备用方式 B · 苹果官方 WebClip 描述文件（已修复 MIME 通道）</span>' +
+              '<div class="method-title">方式 B：下载 iPad 全屏描述文件（.mobileconfig）</div>';
+
+            var dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'btn btn-outline';
+            dlBtn.textContent = '下载 iPad 全屏描述文件（.mobileconfig）';
+            dlBtn.addEventListener('click', function () {
+              triggerIpadMobileconfig(dlBtn);
+            });
+            cardB.appendChild(dlBtn);
+
+            var fallbackNote = document.createElement('div');
+            fallbackNote.className = 'fallback-note';
+            fallbackNote.innerHTML =
+              '<strong>说明：</strong>在普通 Safari 窗口点上方按钮会尝试直接唤起苹果「允许」弹窗；' +
+              '如果你的 iPadOS 版本或无痕模式只弹「下载」保存成文件，只需点 Safari 右上角「↓ 下载箭头」→ 点 <code>shumai-211-ipad.mobileconfig</code>（或在桌面「文件」App →「下载项」点开），就会进入「设置 → 已下载描述文件 → 安装」。<br/>' +
+              '<b>提示：</b>方式 A 和方式 B 装出来的桌面全屏图标效果 100% 一致，<b>直接用方式 A 最省事且 100% 不受苹果安全拦截！</b>';
+            cardB.appendChild(fallbackNote);
+
+            ctaEl.appendChild(cardB);
+            return;
+          }
+
+          // Android or Desktop
+          var installBtn = document.createElement('button');
+          installBtn.type = 'button';
+          installBtn.className = 'btn btn-primary';
+          installBtn.textContent = deferredPrompt
+            ? '① 点一下立即安装到桌面（真全屏独立 App）'
+            : isAndroid
+              ? '① 点一下安装到安卓平板桌面（全屏独立 App）'
+              : '① 安装到电脑桌面（全屏独立窗口）';
+
+          installBtn.addEventListener('click', function () {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              deferredPrompt.userChoice.then(function (choice) {
+                if (choice && choice.outcome === 'accepted') {
+                  showToast('正在安装到桌面！请稍候 3~5 秒，返回桌面点「数脉冲211」图标即可全屏离线运行！', false);
+                } else {
+                  showToast('已取消安装，随时可以再次点击上方按钮安装。', false);
+                }
+                deferredPrompt = null;
+                renderCtas();
+              });
+            } else if (isWeChatOrQQ) {
+              showToast('微信/QQ 内置浏览器不允许直接安装桌面应用，请先点右上角「···」选「用默认浏览器打开」！', true);
+            } else if (isAndroid) {
+              showToast(
+                '当前浏览器未开放自动弹窗：请点浏览器右上角或底栏「⋮ / ≡」→ 选「安装应用」或「添加到主屏幕」（华为/小米请允许桌面快捷方式权限）；若用 Chrome / Edge 浏览器可支持 1 秒弹窗一键安装！',
+                false
+              );
+            } else {
+              showToast('可点击浏览器地址栏右侧的「安装图标（电脑带向下箭头）」将数脉冲211安装为独立全屏窗口应用！', false);
+            }
+          });
+          ctaEl.appendChild(installBtn);
+
+          var openMain = document.createElement('a');
+          openMain.className = 'btn btn-outline';
+          openMain.href = './';
+          openMain.textContent = '直接打开数脉复习工作室主页 →';
+          ctaEl.appendChild(openMain);
+        }
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          renderCtas();
+          showToast('当前浏览器已就绪！点上方绿色按钮即可 1 秒把「数脉冲211」以全屏独立 App 装到桌面！', false);
+        });
+
+        window.addEventListener('appinstalled', function () {
+          deferredPrompt = null;
+          showToast('安装完成！现在返回桌面点击「数脉冲211」图标即可全屏离线使用！', false);
+          renderCtas();
+        });
+
+        renderCtas();
+
+        var inviteText =
+          '【数脉冲211 · 五科全屏离线复习App】\n' +
+          '覆盖必修一~选择性必修三（135微单元+634跨省名校题+6300+词库+英语零基础语法+化学工艺流程+生物必背+物理6大仿真），支持双人微信PK口令与独立分科相册！\n' +
+          '👉 全屏装到桌面入口（iPad / 安卓平板通用）：' +
+          INSTALL_URL +
+          '\n（微信里点开后，请点右上角「···」选「用Safari/默认浏览器打开」；安卓用Chrome/Edge点一下即装，iPad在Safari点右上角分享⎋→添加到主屏幕即可真全屏！）';
+
+        document.getElementById('copyInviteBtn').addEventListener('click', function () {
+          copyText(inviteText, '已复制搭子全屏安装邀请文案！直接粘贴到微信发给搭子即可！');
+        });
+
+        document.getElementById('nativeShareBtn').addEventListener('click', function () {
+          if (navigator.share) {
+            navigator
+              .share({
+                title: '数脉冲211 · 全屏离线复习工作室安装器',
+                text: inviteText,
+                url: INSTALL_URL,
+              })
+              .catch(function () {});
+          } else {
+            document.getElementById('copyInviteBtn').click();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
